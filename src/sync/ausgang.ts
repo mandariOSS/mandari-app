@@ -24,6 +24,22 @@ export type Auftrag = {
   last_error: string | null;
 };
 
+/**
+ * Was der Ausgang nach einem Fehler beim Senden tut:
+ * - `spaeter`: kein Netz, Zeitüberschreitung oder gedrosselt (429, 408); der Befehl bleibt offen, der Lauf endet
+ * - `anmelden`: Anmeldung abgelaufen (401); wartet auf eine neue Anmeldung
+ * - `abgelehnt`: der Server lehnt endgültig ab (übrige 4xx: keine Rechte, nicht mehr vorhanden, ungültig); nicht
+ *   endlos wiederholen, die Person sieht den Grund
+ * - `fehler`: Serverfehler oder Unbekanntes; beim nächsten Lauf erneut
+ */
+export function fehlerFolge(e: unknown): 'spaeter' | 'anmelden' | 'abgelehnt' | 'fehler' {
+  if (!(e instanceof ApiFehler)) return 'fehler';
+  if (e.art === 'netz' || e.art === 'zeit' || e.art === 'drossel' || e.status === 408 || e.status === 429) return 'spaeter';
+  if (e.status === 401) return 'anmelden';
+  if (e.status >= 400 && e.status < 500) return 'abgelehnt';
+  return 'fehler';
+}
+
 /** Legt einen Befehl an; `ziel` ist das betroffene Objekt (zum Anzeigen „wird gesendet“). */
 export async function befehlEinreihen(befehleAdresse: string, art: Befehl, inhalt: object, ziel: string): Promise<void> {
   // Ein neuer Befehl ersetzt einen noch nicht gesendeten zum selben Ziel (zweimal Haken = kein Befehl)
@@ -82,16 +98,15 @@ async function senden() {
       await ausfuehren('DELETE FROM outbox WHERE id = ?', a.id);
       gesendet += 1;
     } catch (e) {
-      if (e instanceof ApiFehler && (e.art === 'netz' || e.art === 'zeit')) break;
-      if (e instanceof ApiFehler && e.status === 401) {
+      const folge = fehlerFolge(e);
+      if (folge === 'spaeter') break;
+      if (folge === 'anmelden') {
         await ausfuehren("UPDATE outbox SET status = 'wartet-anmeldung' WHERE id = ?", a.id);
         break;
       }
-      // 4xx (abgelehnt, nicht mehr vorhanden, keine Rechte): nicht endlos wiederholen
-      const endgueltig = e instanceof ApiFehler && e.status >= 400 && e.status < 500;
       await ausfuehren(
         "UPDATE outbox SET status = ?, attempts = attempts + 1, last_error = ? WHERE id = ?",
-        endgueltig ? 'abgelehnt' : 'fehler',
+        folge,
         e instanceof Error ? e.message : String(e),
         a.id,
       );

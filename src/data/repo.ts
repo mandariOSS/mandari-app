@@ -242,16 +242,25 @@ export const gefolgteGremien = (body: string) =>
 
 // Suche --------------------------------------------------------------------
 
+/**
+ * Eingabe als FTS5-Ausdruck: jedes Wort als Phrase mit Präfix (`"haus"*`), alle Wörter müssen vorkommen. Phrasen
+ * schützen vor der Syntax von FTS5 (`AND`, `-`, `:`, Klammern); Anführungszeichen fallen weg. `null`, wenn kein Wort
+ * übrig bleibt.
+ */
+export function ftsAusdruck(text: string): string | null {
+  const woerter = text
+    .split(/\s+/)
+    .map((w) => w.replace(/"/g, ''))
+    .filter(Boolean);
+  return woerter.length ? woerter.map((w) => `"${w}"*`).join(' ') : null;
+}
+
 export async function suchen(q: string, body: string | null, grenze = 60): Promise<Treffer[]> {
   const text = q.trim();
   if (text.length < 2) return [];
   const bodyFilter = body ? 'AND body = ?' : '';
-  if (hatVolltext()) {
-    const ausdruck = text
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((w) => `"${w.replace(/"/g, '')}"*`)
-      .join(' ');
+  const ausdruck = ftsAusdruck(text);
+  if (hatVolltext() && ausdruck) {
     return alle<Treffer>(
       `SELECT art, ref, titel, untertitel, datum FROM suche WHERE suche MATCH ? ${bodyFilter}
        ORDER BY bm25(suche, 8.0, 3.0, 1.0), datum DESC LIMIT ?`,
