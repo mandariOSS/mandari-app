@@ -86,7 +86,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     name: 'mandari',
     lang: 'de',
   },
-  locales: { de: { CFBundleDisplayName: 'mandari' } },
+  locales: { de: { ios: { CFBundleDisplayName: 'mandari' } } },
   plugins: [
     'expo-router',
     [
