@@ -7,7 +7,7 @@ import { SectionList, StyleSheet, Switch, View } from 'react-native';
 import { useAbfrage } from '@/data/abfrage';
 import { aktiveKommune, gefolgteGremien, type SitzungZeile, sitzungenKommend, sitzungenVergangen } from '@/data/repo';
 import { useFensterklasse, useTheme } from '@/design/theme';
-import { abstand } from '@/design/tokens';
+import { abstand, schrift } from '@/design/tokens';
 import { monat, zuDatum } from '@/lib/format';
 import { zuSitzung } from '@/navigation/wege';
 import { SitzungInhalt } from '@/screens/sitzung';
@@ -82,7 +82,7 @@ export default function Sitzungen() {
 
   const listenansicht = (
     <SectionList
-      style={{ flex: 1, backgroundColor: f.inhalt }}
+      style={{ flex: 1, backgroundColor: f.karte }}
       contentInsetAdjustmentBehavior="automatic"
       sections={abschnitte}
       keyExtractor={(s) => s.id}
@@ -91,8 +91,8 @@ export default function Sitzungen() {
       refreshing={laeuft}
       onRefresh={abgleichen}
       renderSectionHeader={({ section }) => (
-        <View style={[styles.monat, { backgroundColor: f.gruppe, paddingHorizontal: rand }]}>
-          <T rolle="meta" ueberschrift style={{ color: f.textSekundaer }}>
+        <View style={[styles.monat, { backgroundColor: f.karte, paddingHorizontal: rand }]}>
+          <T rolle="meta" ueberschrift style={{ color: f.textSekundaer, fontFamily: schrift.halbfett }}>
             {section.title}
           </T>
         </View>
@@ -121,7 +121,7 @@ export default function Sitzungen() {
 
   if (!weit) return listenansicht;
   return (
-    <View style={[styles.zwei, { backgroundColor: f.inhalt }]}>
+    <View style={[styles.zwei, { backgroundColor: f.karte }]}>
       <View style={[styles.links, { borderRightColor: f.linie }]}>{listenansicht}</View>
       <View style={styles.rechts}>{auswahl ? <SitzungInhalt key={auswahl} id={auswahl} /> : <Leer titel="Keine Sitzung gewählt" />}</View>
     </View>
@@ -129,7 +129,7 @@ export default function Sitzungen() {
 }
 
 const styles = StyleSheet.create({
-  monat: { paddingVertical: abstand[1] + 2 },
+  monat: { paddingTop: abstand[4], paddingBottom: abstand[1] },
   schalter: { flexDirection: 'row', alignItems: 'center', gap: abstand[3], minHeight: 40 },
   zwei: { flex: 1, flexDirection: 'row' },
   links: { flex: 0.42, borderRightWidth: StyleSheet.hairlineWidth },

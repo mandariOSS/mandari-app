@@ -48,6 +48,8 @@ export type TopZeile = {
   paper_id?: string | null;
   paper_reference?: string | null;
   paper_name?: string | null;
+  paper_type?: string | null;
+  paper_date?: string | null;
 };
 
 export type VorlageZeile = {
@@ -72,7 +74,15 @@ export type GremiumZeile = {
   json: string;
 };
 
-export type Treffer = { art: 'sitzung' | 'top' | 'vorlage' | 'gremium'; ref: string; titel: string; untertitel: string; datum: string };
+export type Treffer = {
+  art: 'sitzung' | 'top' | 'vorlage' | 'gremium';
+  ref: string;
+  titel: string;
+  untertitel: string;
+  datum: string;
+  /** Nur bei Vorlagen: Art aus der Vorlage selbst, damit die Trefferzeile ohne Aktenzeichen auskommt */
+  vorlagenart?: string | null;
+};
 
 export type Gemerkt = { ref: string; art: string; titel: string; untertitel: string | null; body: string | null; created_at: string };
 
@@ -136,6 +146,7 @@ export function tagesordnung(meeting: string): Promise<TopZeile[]> {
 export const top = (id: string) =>
   eins<TopZeile & { meeting_name: string | null; meeting_start: string | null }>(
     `SELECT a.*, p.id AS paper_id, p.reference AS paper_reference, p.name AS paper_name,
+            p.paper_type AS paper_type, p.date AS paper_date,
             m.name AS meeting_name, m.start AS meeting_start
      FROM agenda_item a
      JOIN meeting m ON m.id = a.meeting
@@ -256,6 +267,19 @@ export function ftsAusdruck(text: string): string | null {
 }
 
 export async function suchen(q: string, body: string | null, grenze = 60): Promise<Treffer[]> {
+  const treffer = await trefferSuchen(q, body, grenze);
+  // Das Aktenzeichen steht im Suchindex (damit „V/0525“ trifft), angezeigt werden aber nur Art und Datum
+  const vorlagen = treffer.filter((t) => t.art === 'vorlage').map((t) => t.ref);
+  if (!vorlagen.length) return treffer;
+  const arten = await alle<{ id: string; paper_type: string | null }>(
+    `SELECT id, paper_type FROM paper WHERE id IN (${vorlagen.map(() => '?').join(',')})`,
+    ...vorlagen,
+  );
+  const nachId = new Map(arten.map((a) => [a.id, a.paper_type]));
+  return treffer.map((t) => (t.art === 'vorlage' ? { ...t, vorlagenart: nachId.get(t.ref) ?? null } : t));
+}
+
+async function trefferSuchen(q: string, body: string | null, grenze: number): Promise<Treffer[]> {
   const text = q.trim();
   if (text.length < 2) return [];
   const bodyFilter = body ? 'AND body = ?' : '';

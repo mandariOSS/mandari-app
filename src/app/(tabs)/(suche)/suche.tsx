@@ -7,8 +7,8 @@ import { SectionList, StyleSheet, View } from 'react-native';
 import { useAbfrage } from '@/data/abfrage';
 import { suchen, type Treffer } from '@/data/repo';
 import { useFensterklasse, useTheme } from '@/design/theme';
-import { abstand } from '@/design/tokens';
-import { kurz } from '@/lib/format';
+import { abstand, schrift } from '@/design/tokens';
+import { tagKurz, vorlagenart } from '@/lib/format';
 import { zuTreffer } from '@/navigation/wege';
 import { Leer, Suchfeld } from '@/ui/bausteine';
 import { Zeile } from '@/ui/liste';
@@ -34,7 +34,7 @@ export default function Suche() {
   );
   return (
     <SectionList
-      style={{ flex: 1, backgroundColor: f.inhalt }}
+      style={{ flex: 1, backgroundColor: f.karte }}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -46,8 +46,8 @@ export default function Suche() {
         </View>
       }
       renderSectionHeader={({ section }) => (
-        <View style={[styles.kopf, { backgroundColor: f.gruppe, paddingHorizontal: rand }]}>
-          <T rolle="meta" ueberschrift style={{ color: f.textSekundaer }}>
+        <View style={[styles.kopf, { backgroundColor: f.karte, paddingHorizontal: rand }]}>
+          <T rolle="meta" ueberschrift style={{ color: f.textSekundaer, fontFamily: schrift.halbfett }}>
             {section.title}
           </T>
         </View>
@@ -55,7 +55,11 @@ export default function Suche() {
       renderItem={({ item, index, section }) => (
         <Zeile
           titel={item.titel}
-          untertitel={[item.untertitel, item.art === 'vorlage' && item.datum ? kurz(item.datum) : null].filter(Boolean).join(', ') || null}
+          untertitel={
+            item.art === 'vorlage'
+              ? [vorlagenart(item.vorlagenart) ?? 'Vorlage', item.datum ? tagKurz(new Date(item.datum)) : null].filter(Boolean).join(', ')
+              : item.untertitel || null
+          }
           onPress={() => zuTreffer(item.art, item.ref)}
           ohneLinie={index === section.data.length - 1}
           einzug={rand}
@@ -74,5 +78,5 @@ export default function Suche() {
 }
 
 const styles = StyleSheet.create({
-  kopf: { paddingVertical: abstand[1] + 2 },
+  kopf: { paddingTop: abstand[4], paddingBottom: abstand[1] },
 });

@@ -119,13 +119,20 @@ Suche nach Name oder Gemeindeschlüssel gewählt.
 ### Grundsätze
 
 Die App wirkt wie mandari im Web, folgt aber den Regeln der Plattform statt Web-Mustern: keine Hover-Zustände, kein
-Hamburger-Menü als Hauptnavigation, keine Textlink-Reihen. Rahmen klein, Inhalt groß. Gegliedert wird über Abstand,
-Überschriften und Flächen in zwei Tönen, nicht über Kästen in Kästen. Status steht als Punkt mit Text, nie als bunte
-Pille. Hinweise erscheinen nur, wenn man etwas tun kann.
+Hamburger-Menü als Hauptnavigation, keine Textlink-Reihen. Rahmen klein, Inhalt groß. Gegliedert wird wie in den
+System-Apps (Einstellungen, Kalender, Mail): **Gruppen** mit runden Ecken auf einem hellgrauen Seitengrund, die
+Überschrift darüber. Eine Ebene, keine Kästen in Kästen. Status steht als Punkt mit Text, nie als bunte Pille.
+Hinweise erscheinen nur, wenn man etwas tun kann.
 
-Das eine prägende Element ist die **Tagesordnung wie in der gedruckten Sitzungsmappe**: TOP-Nummern in
-Tabellenziffern als ruhige linke Spalte, Titel daneben, Vorlage und Ergebnis als zweite Zeile. Sitzungen tragen links
-einen **Kalenderblatt-Kopf** (Wochentag, Tag), wie die Terminumfrage in Work.
+**Eine Ansicht, eine Frage** (Überarbeitung 12.12.2026 nach Svens Durchsicht: „sperrig, Texte zu groß, zu viel auf
+einmal“). Oben steht nur, was man zum Verstehen braucht: Art, Titel und Stand. Fachangaben wie Aktenzeichen und
+Datum der Vorlage stehen unten unter „Details“. Aktionen (Merken, Teilen, Browser) sitzen rechts in der Kopfleiste,
+die Kopfleiste selbst trägt keinen zweiten Titel. Inhaltslisten zeigen keine Pfeile, nur Menülisten (Mehr, Konto).
+
+Prägend sind die **Tagesordnung** (TOP-Nummer in einer schmalen, leisen Spalte, Titel höchstens drei Zeilen, darunter
+nur das Ergebnis) und die **Beratungsfolge als Zeitleiste** (Punkt je Gremium, grün für beschlossen, rot für
+abgelehnt, hohl für angesetzt). Sitzungen tragen links eine kleine **Datumskachel** (Wochentag, Tag) auf der
+Akzentfläche.
 
 ### Was wir aus KERN übernehmen
 
@@ -146,8 +153,10 @@ Nicht übernommen: Kopfzeile und Dachmarke (öffentlichen Stellen vorbehalten), 
 
 | Token | Hell | Dunkel |
 |---|---|---|
+| Seitengrund (hinter Gruppen) | `#f2f3f6` | `#0d1320` |
+| Gruppe (Karte auf dem Grund, Listen) | `#ffffff` | `#1a2231` |
 | Fläche Inhalt | `#ffffff` | `#111827` |
-| Fläche Gruppe (Seitenleiste, Bänder) | `#eef0f4` | `#182131` |
+| Fläche grau (Segmente, Suchfeld) | `#eef0f4` | `#182131` |
 | Fläche erhöht (Blätter) | `#ffffff` | `#1f2937` |
 | Text | `#1f2430` | `#f3f4f6` |
 | Text sekundär | `#535a68` | `#a3aab6` |
@@ -164,11 +173,13 @@ Nicht übernommen: Kopfzeile und Dachmarke (öffentlichen Stellen vorbehalten), 
 Alle Textfarben erreichen mindestens 4,5 : 1 auf beiden Flächen. Der Akzent richtet sich nach dem Bereich: Grün im
 öffentlichen Teil wie das Bürgerportal, Indigo im Mandatsbereich wie Work.
 
-Schrift: Inter (wie im Web) für Inhalte, die Systemschrift in den nativen Leisten. Größen in pt/dp, sie wachsen mit
-der Schriftgröße des Systems: Seitentitel 22/28 halbfett, Abschnitt 17/22 halbfett, Text 16/24, Lesetext 17/26,
-Meta 14/20, klein 13/18. Abstände im 4er-Raster, Rand 16 auf dem Smartphone und 24 ab Tablet-Breite.
-Zielflächen mindestens 44 pt bzw. 48 dp. Radius 6, höchstens 8. Schatten nur bei Systemblättern. Icons: Lucide im
-Inhalt, SF Symbols und Material Symbols in den nativen Tabs.
+Schrift: Inter (wie im Web) für Inhalte, die Systemschrift in den nativen Leisten. Inter wirkt durch die große
+x-Höhe etwa eine Stufe größer als SF Pro und Roboto, deshalb liegen die Größen eine Stufe unter den Systemvorgaben.
+Größen in pt/dp, sie wachsen mit der Schriftgröße des Systems: Titel 20/26 halbfett, Abschnitt 15/20 halbfett,
+Zeile 15/20 mittel, Text 15/21, Lesetext 15/23, Meta 13/18, klein 12/16; nur die Einrichtung hat eine große Frage
+26/32. Abstände im 4er-Raster, Rand 16 auf dem Smartphone und 24 ab Tablet-Breite. Zielflächen mindestens 44 pt
+bzw. 48 dp. Radius: Gruppen 14, Knöpfe rund (Material 3, iOS), Felder 12. Schatten nur bei Systemblättern. Icons:
+Lucide im Inhalt, SF Symbols und Material Symbols in den nativen Tabs.
 
 ### Navigation
 

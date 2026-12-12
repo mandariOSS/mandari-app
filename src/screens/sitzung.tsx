@@ -1,29 +1,23 @@
 /**
- * Sitzung: Kopf, Unterlagen und die Tagesordnung im Stil einer gedruckten Sitzungsmappe (TOP-Nummern in
- * einer eigenen Spalte, Vorlage und Ergebnis darunter). Alles aus der lokalen Datenbank, also offline lesbar.
+ * Sitzung: Kopf mit Termin und Ort, Unterlagen (mit „Offline speichern“) und die Tagesordnung. In der Liste steht je
+ * Punkt nur Nummer, Titel und Ergebnis; Vorlage und Beschluss zeigt der Tagesordnungspunkt selbst. Alles aus der
+ * lokalen Datenbank, also offline lesbar.
  */
-import { Download } from 'lucide-react-native';
+import { Check, Download } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAbfrage } from '@/data/abfrage';
-import {
-  dateienEinerSitzung,
-  dateienVon,
-  sitzung,
-  sitzungsJson,
-  tagesordnung,
-  type TopZeile,
-} from '@/data/repo';
+import { dateienEinerSitzung, dateienVon, sitzung, sitzungsJson, tagesordnung, type TopZeile } from '@/data/repo';
 import { useFensterklasse, useTheme } from '@/design/theme';
 import { abstand, schrift } from '@/design/tokens';
-import { groesse, tag, uhrzeit, zuDatum } from '@/lib/format';
-import { zuTop, zuVorlage } from '@/navigation/wege';
+import { tag, uhrzeit, zuDatum } from '@/lib/format';
+import { zuTop } from '@/navigation/wege';
 import { useAbgleich } from '@/sync/abgleich';
 import { sitzungOffline } from '@/sync/dateien';
 import { Abschnitt, Hinweis, Laden, Leer, StatusPunkt } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
-import { Seite, Spalte } from '@/ui/seite';
+import { Kopf, Seite } from '@/ui/seite';
 import { T } from '@/ui/text';
 
 import { Aktionen } from './aktionen';
@@ -47,40 +41,41 @@ export function SitzungInhalt({ id }: { id: string }) {
 
   return (
     <Seite onRefresh={abgleichen} aktualisiert={laeuft}>
-      <View style={{ paddingHorizontal: rand, paddingTop: abstand[4], gap: abstand[2] }}>
-        <Spalte>
-          <T rolle="titel" ueberschrift selectable>
-            {z.name ?? 'Sitzung'}
+      <Aktionen
+        merk={{ ref: z.id, art: 'sitzung', titel: z.name ?? 'Sitzung', untertitel: start ? tag(start) : null, body: z.body }}
+        web={(json as { web?: string }).web ?? null}
+        titel={`${z.name ?? 'Sitzung'}${start ? `, ${tag(start)}` : ''}`}
+      />
+      <Kopf titel={z.name ?? 'Sitzung'}>
+        <T rolle="text" farbe="sekundaer">
+          {start ? `${tag(start)}${zeit ? `, ${zeit}` : ''}` : 'Termin offen'}
+        </T>
+        {z.room ? (
+          <T rolle="text" farbe="sekundaer" selectable>
+            {z.room}
           </T>
-          <T rolle="text" farbe="sekundaer">
-            {start ? `${tag(start)}${zeit ? `, ${zeit}` : ''}` : 'Termin offen'}
-          </T>
-          {z.room ? (
-            <T rolle="meta" farbe="sekundaer" selectable>
-              {z.room}
-            </T>
-          ) : null}
-        </Spalte>
-        {z.cancelled ? <Hinweis ton="warnung" titel="Diese Sitzung ist abgesagt." style={{ marginTop: abstand[3] }} /> : null}
-        <Aktionen
-          merk={{ ref: z.id, art: 'sitzung', titel: z.name ?? 'Sitzung', untertitel: start ? tag(start) : null, body: z.body }}
-          web={(json as { web?: string }).web ?? null}
-          titel={`${z.name ?? 'Sitzung'}${start ? `, ${tag(start)}` : ''}`}
-          vorne={stand && stand.gesamt > 0 ? <OfflineKnopf id={id} gesamt={stand.gesamt} offline={stand.offline} bytes={stand.bytes} /> : null}
-        />
-      </View>
+        ) : null}
+      </Kopf>
+      {z.cancelled ? (
+        <View style={{ paddingHorizontal: rand, paddingTop: abstand[4] }}>
+          <Hinweis ton="warnung" titel="Diese Sitzung ist abgesagt." />
+        </View>
+      ) : null}
 
       {dateien.length ? (
-        <Abschnitt titel="Unterlagen">
+        <Abschnitt
+          titel="Unterlagen"
+          rechts={stand && stand.gesamt > 0 ? <OfflineStand id={id} gesamt={stand.gesamt} offline={stand.offline} /> : null}
+        >
           <Unterlagen dateien={dateien} einzug={rand} />
         </Abschnitt>
       ) : null}
 
-      <Abschnitt titel="Tagesordnung">
+      <Abschnitt titel="Tagesordnung" text={!tops.length}>
         {tops.length ? (
           <Mappe tops={tops} />
         ) : (
-          <T rolle="meta" farbe="sekundaer" style={{ paddingHorizontal: rand }}>
+          <T rolle="text" farbe="sekundaer" style={{ paddingHorizontal: rand }}>
             Die Tagesordnung ist noch nicht veröffentlicht.
           </T>
         )}
@@ -89,32 +84,45 @@ export function SitzungInhalt({ id }: { id: string }) {
   );
 }
 
-function OfflineKnopf({ id, gesamt, offline, bytes }: { id: string; gesamt: number; offline: number; bytes: number }) {
+/** Stand „offline“ der Unterlagen rechts neben der Überschrift: Knopf, Fortschritt oder Haken. */
+function OfflineStand({ id, gesamt, offline }: { id: string; gesamt: number; offline: number }) {
+  const { f } = useTheme();
   const [lauf, setLauf] = useState<{ fertig: number; gesamt: number } | null>(null);
-  const [fehler, setFehler] = useState<number>(0);
-  // Auf dem Telefon passt die Größe nicht neben Merken, Teilen und Browser; sie steht dann an den Unterlagen.
-  const { klasse } = useFensterklasse();
-  if (offline >= gesamt && !lauf) return <StatusPunkt ton="akzent" text={`Unterlagen offline (${gesamt})`} />;
-  if (lauf) return <StatusPunkt ton="neutral" text={`Lädt ${lauf.fertig} von ${lauf.gesamt}`} />;
-  return (
-    <View style={{ gap: 2 }}>
-      <Button
-        variante="zweit"
-        icon={Download}
-        titel={`Offline speichern${bytes && klasse !== 'kompakt' ? ` (${groesse(bytes)})` : ''}`}
-        onPress={async () => {
-          setLauf({ fertig: 0, gesamt });
-          const r = await sitzungOffline(id, (fertig, g) => setLauf({ fertig, gesamt: g }));
-          setFehler(r.fehler);
-          setLauf(null);
-        }}
-      />
-      {fehler ? (
-        <T rolle="klein" farbe="fehler">
-          {fehler === 1 ? 'Eine Unterlage' : `${fehler} Unterlagen`} ließen sich nicht laden.
+  const [fehler, setFehler] = useState(0);
+  if (lauf) {
+    return (
+      <View style={styles.stand} accessibilityLiveRegion="polite">
+        <ActivityIndicator size="small" color={f.textSekundaer} />
+        <T rolle="meta" farbe="sekundaer">
+          {lauf.fertig} von {lauf.gesamt}
         </T>
-      ) : null}
-    </View>
+      </View>
+    );
+  }
+  if (offline >= gesamt) {
+    return (
+      <View style={styles.stand} accessible accessibilityLabel="Alle Unterlagen offline verfügbar">
+        <Check size={16} color={f.akzentText} />
+        <T rolle="meta" farbe="akzent" style={{ fontFamily: schrift.mittel }}>
+          Offline
+        </T>
+      </View>
+    );
+  }
+  return (
+    <Button
+      klein
+      variante="zweit"
+      icon={Download}
+      titel={fehler ? 'Erneut laden' : 'Offline speichern'}
+      hinweis={fehler ? `${fehler === 1 ? 'Eine Unterlage' : `${fehler} Unterlagen`} ließen sich nicht laden.` : `Lädt ${gesamt} Unterlagen auf dieses Gerät.`}
+      onPress={async () => {
+        setLauf({ fertig: 0, gesamt });
+        const r = await sitzungOffline(id, (fertig, g) => setLauf({ fertig, gesamt: g }));
+        setFehler(r.fehler);
+        setLauf(null);
+      }}
+    />
   );
 }
 
@@ -126,6 +134,7 @@ export function ergebnisTon(text: string): 'erfolg' | 'fehler' | 'neutral' {
   return 'neutral';
 }
 
+/** Tagesordnung: Nummer in einer schmalen Spalte, Titel (höchstens drei Zeilen), darunter nur das Ergebnis. */
 function Mappe({ tops }: { tops: TopZeile[] }) {
   const { f } = useTheme();
   const { rand } = useFensterklasse();
@@ -133,6 +142,23 @@ function Mappe({ tops }: { tops: TopZeile[] }) {
     <View accessibilityRole="list">
       {tops.map((t, i) => {
         const unter = !!t.number && t.number.includes('.');
+        // Punkte ohne Nummer und ohne Ergebnis gliedern die Tagesordnung („Vorberatung von Ratsentscheidungen“)
+        const zwischen = !t.number?.trim() && !t.result;
+        if (zwischen) {
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="header"
+              onPress={() => zuTop(t.id)}
+              style={({ pressed }) => [styles.zwischen, { paddingHorizontal: rand }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: f.linie }, pressed && { backgroundColor: f.gedrueckt }]}
+            >
+              <T rolle="meta" farbe="sekundaer" style={{ fontFamily: schrift.halbfett }}>
+                {t.name ?? ''}
+              </T>
+            </Pressable>
+          );
+        }
+        const vorZwischen = !!tops[i + 1] && !tops[i + 1].number?.trim() && !tops[i + 1].result;
         return (
           <Pressable
             key={t.id}
@@ -142,7 +168,7 @@ function Mappe({ tops }: { tops: TopZeile[] }) {
             style={({ pressed }) => [styles.top, { paddingLeft: rand }, pressed && { backgroundColor: f.gedrueckt }]}
           >
             <View style={styles.nummer}>
-              <T rolle="ziffer" style={{ color: unter ? f.textSekundaer : f.text }}>
+              <T rolle="ziffer" style={{ color: unter ? f.textLeise : f.textSekundaer }} numberOfLines={1}>
                 {t.number ?? ''}
               </T>
             </View>
@@ -150,26 +176,14 @@ function Mappe({ tops }: { tops: TopZeile[] }) {
               style={[
                 styles.topText,
                 { paddingRight: rand },
-                i < tops.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: f.linie },
+                i < tops.length - 1 && !vorZwischen && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: f.linie },
               ]}
             >
-              <T rolle={unter ? 'text' : 'zeile'} style={unter ? { fontFamily: schrift.normal } : undefined}>
+              <T rolle={unter ? 'text' : 'zeile'} numberOfLines={3}>
                 {t.name ?? 'Ohne Titel'}
               </T>
-              {t.paper_reference || !t.public || t.result ? (
+              {!t.public || t.result ? (
                 <View style={styles.zusatz}>
-                  {t.paper_reference && t.paper_id ? (
-                    <Pressable
-                      accessibilityRole="link"
-                      accessibilityLabel={`Vorlage ${t.paper_reference}`}
-                      hitSlop={8}
-                      onPress={() => t.paper_id && zuVorlage(t.paper_id)}
-                    >
-                      <T rolle="klein" farbe="akzent" style={{ fontFamily: schrift.mittel }}>
-                        {t.paper_reference}
-                      </T>
-                    </Pressable>
-                  ) : null}
                   {!t.public ? <Nichtoeffentlich /> : null}
                   {t.result ? <StatusPunkt ton={ergebnisTon(t.result)} text={t.result} /> : null}
                 </View>
@@ -183,8 +197,10 @@ function Mappe({ tops }: { tops: TopZeile[] }) {
 }
 
 const styles = StyleSheet.create({
+  zwischen: { paddingTop: abstand[4], paddingBottom: abstand[1] },
+  stand: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
   top: { flexDirection: 'row', alignItems: 'stretch', minHeight: 48 },
-  nummer: { width: 52, paddingTop: abstand[3] },
-  topText: { flex: 1, paddingVertical: abstand[3], gap: abstand[1] },
+  nummer: { width: 34, paddingTop: abstand[3] - 1 },
+  topText: { flex: 1, paddingVertical: abstand[3] - 1, gap: 3 },
   zusatz: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: abstand[3], rowGap: abstand[1] },
 });

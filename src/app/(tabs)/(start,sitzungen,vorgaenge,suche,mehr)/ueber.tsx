@@ -38,11 +38,11 @@ export default function Ueber() {
           />
         </View>
         <Abschnitt>
-          <Zeile titel="Datenschutz" onPress={oeffnen(`${server}/datenschutz/`)} einzug={rand} />
-          <Zeile titel="Impressum" onPress={oeffnen(`${server}/impressum/`)} einzug={rand} />
-          <Zeile titel="Kontakt und Hilfe" onPress={oeffnen(`${server}/kontakt/`)} einzug={rand} />
-          <Zeile titel="Konto löschen lassen" untertitel="Im Browser auf der Seite von mandari" onPress={oeffnen(`${server}${KONTO_LOESCHEN_PFAD}`)} einzug={rand} />
-          <Zeile titel="Quellcode" onPress={oeffnen('https://github.com/mandariOSS')} ohneLinie einzug={rand} />
+          <Zeile pfeil titel="Datenschutz" onPress={oeffnen(`${server}/datenschutz/`)} einzug={rand} />
+          <Zeile pfeil titel="Impressum" onPress={oeffnen(`${server}/impressum/`)} einzug={rand} />
+          <Zeile pfeil titel="Kontakt und Hilfe" onPress={oeffnen(`${server}/kontakt/`)} einzug={rand} />
+          <Zeile pfeil titel="Konto löschen lassen" untertitel="Im Browser auf der Seite von mandari" onPress={oeffnen(`${server}${KONTO_LOESCHEN_PFAD}`)} einzug={rand} />
+          <Zeile pfeil titel="Quellcode" onPress={oeffnen('https://github.com/mandariOSS')} ohneLinie einzug={rand} />
         </Abschnitt>
       </Seite>
     </>

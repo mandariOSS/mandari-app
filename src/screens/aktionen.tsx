@@ -1,48 +1,58 @@
-/** Leiste mit wenigen Aktionen unter dem Kopf einer Detailansicht: Merken, Teilen, im Browser öffnen. */
-import { Bookmark, BookmarkCheck, ExternalLink, Share2 } from 'lucide-react-native';
+/**
+ * Aktionen einer Detailansicht: Merken, Teilen, im Browser öffnen. Als eigene Seite stehen sie rechts in der
+ * Kopfleiste wie in Mail oder Kalender; neben einer Liste (Tablet) als kleine Leiste oben im Inhalt.
+ */
+import { Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import type { ReactNode } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Bookmark, BookmarkCheck, ExternalLink, Share2 } from 'lucide-react-native';
+import { createContext, use } from 'react';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 
 import { useAbfrage } from '@/data/abfrage';
 import { istGemerkt, merken, vergessen } from '@/data/repo';
-import { abstand } from '@/design/tokens';
+import { useFensterklasse, useTheme } from '@/design/theme';
 import { SymbolKnopf } from '@/ui/button';
+
+/** Wahr, wenn die Detailansicht als eigene Seite im Stapel steht (dann gibt es eine Kopfleiste). */
+export const EigeneSeite = createContext(false);
 
 export function Aktionen({
   merk,
   web,
   titel,
-  vorne,
 }: {
   merk: { ref: string; art: string; titel: string; untertitel: string | null; body: string | null };
   web?: string | null;
   titel: string;
-  vorne?: ReactNode;
 }) {
+  const { f } = useTheme();
+  const { rand } = useFensterklasse();
+  const eigeneSeite = use(EigeneSeite);
   const gemerkt = useAbfrage(() => istGemerkt(merk.ref), ['bookmark'], [merk.ref]).daten;
-  return (
-    // Mit Hauptknopf vorne stehen die Symbole rechts; ohne ihn links, das erste Symbol bündig mit dem Text darüber
-    // (Knopf 44, Symbol 22: 11 Einzug)
-    <View style={[styles.leiste, !vorne && { marginLeft: -11 }]}>
-      {vorne}
-      {vorne ? <View style={{ flex: 1 }} /> : null}
+  // iOS färbt Symbole der Leiste in der Akzentfarbe, Android in der Textfarbe (Material „on surface“)
+  const farbe = eigeneSeite && Platform.OS !== 'ios' ? f.text : eigeneSeite ? f.akzentText : f.textSekundaer;
+  const knoepfe = (
+    <View style={styles.leiste}>
       <SymbolKnopf
         icon={gemerkt ? BookmarkCheck : Bookmark}
         beschriftung={gemerkt ? 'Nicht mehr merken' : 'Merken'}
         aktiv={!!gemerkt}
+        farbe={farbe}
         onPress={() => (gemerkt ? vergessen(merk.ref) : merken(merk))}
       />
       {web ? (
         <>
-          <SymbolKnopf icon={Share2} beschriftung="Teilen" onPress={() => Share.share({ message: `${titel}\n${web}`, url: web })} />
-          <SymbolKnopf icon={ExternalLink} beschriftung="Im Browser öffnen" onPress={() => WebBrowser.openBrowserAsync(web)} />
+          <SymbolKnopf icon={Share2} beschriftung="Teilen" farbe={farbe} onPress={() => Share.share({ message: `${titel}\n${web}`, url: web })} />
+          <SymbolKnopf icon={ExternalLink} beschriftung="Im Browser öffnen" farbe={farbe} onPress={() => WebBrowser.openBrowserAsync(web)} />
         </>
       ) : null}
     </View>
   );
+  if (eigeneSeite) return <Stack.Screen options={{ headerRight: () => knoepfe }} />;
+  return <View style={[styles.oben, { paddingHorizontal: rand - 6 }]}>{knoepfe}</View>;
 }
 
 const styles = StyleSheet.create({
-  leiste: { flexDirection: 'row', alignItems: 'center', gap: abstand[1], minHeight: 48 },
+  leiste: { flexDirection: 'row', alignItems: 'center' },
+  oben: { flexDirection: 'row', justifyContent: 'flex-end', paddingTop: 4 },
 });

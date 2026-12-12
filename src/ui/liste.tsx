@@ -20,10 +20,13 @@ type ZeileProps = {
   /** Ohne Trennlinie (letzte Zeile eines Abschnitts) */
   ohneLinie?: boolean;
   titelZeilen?: number;
+  untertitelZeilen?: number;
   beschriftung?: string;
   /** Vorlesetext der dritten Zeile, wenn sie ein Element ist */
   metaText?: string | null;
   einzug?: number;
+  /** Pfeil rechts: nur in Menüs (Mehr, Konto), nicht in Inhaltslisten, wie in den Listen der Systeme */
+  pfeil?: boolean;
 };
 
 /**
@@ -39,9 +42,11 @@ export function Zeile({
   gewaehlt,
   ohneLinie,
   titelZeilen = 3,
+  untertitelZeilen = 2,
   beschriftung,
   metaText,
   einzug = 16,
+  pfeil,
 }: ZeileProps) {
   const { f } = useTheme();
   const inhalt = (
@@ -59,7 +64,7 @@ export function Zeile({
             {titel}
           </T>
           {untertitel ? (
-            <T rolle="meta" farbe="sekundaer" numberOfLines={2}>
+            <T rolle="meta" farbe="sekundaer" numberOfLines={untertitelZeilen} style={{ marginTop: 1 }}>
               {untertitel}
             </T>
           ) : null}
@@ -72,7 +77,7 @@ export function Zeile({
           ) : null}
         </View>
         {hinten}
-        {onPress && !hinten ? <ChevronRight size={18} color={f.textLeise} /> : null}
+        {onPress && pfeil && !hinten ? <ChevronRight size={18} color={f.textLeise} /> : null}
       </View>
     </View>
   );
@@ -97,7 +102,7 @@ export function Zeile({
 
 const styles = StyleSheet.create({
   zeile: { flexDirection: 'row', alignItems: 'stretch', minHeight: zielflaeche },
-  vorne: { paddingVertical: abstand[3], paddingRight: abstand[3], justifyContent: 'flex-start' },
-  mitte: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: abstand[3], gap: abstand[2] },
-  texte: { flex: 1, gap: 2 },
+  vorne: { paddingVertical: abstand[3] - 1, paddingRight: abstand[3], justifyContent: 'center' },
+  mitte: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: abstand[3] - 1, gap: abstand[2] },
+  texte: { flex: 1, gap: 1 },
 });

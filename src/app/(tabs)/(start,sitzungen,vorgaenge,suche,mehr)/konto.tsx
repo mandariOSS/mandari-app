@@ -105,7 +105,7 @@ export default function Konto() {
 
         {lesen ? (
           <>
-            <Abschnitt titel="Berechtigungen">
+            <Abschnitt titel="Berechtigungen" text>
               <View style={{ paddingHorizontal: rand, gap: abstand[3] }}>
                 <Spalte>
                   <Beschreibung
@@ -137,16 +137,16 @@ export default function Konto() {
             </Abschnitt>
             <Abschnitt>
               {server ? (
-                <Zeile
+                <Zeile pfeil
                   titel="Verbundene Anwendungen"
                   untertitel="Im Browser ansehen und Zugriffe widerrufen"
                   onPress={() => WebBrowser.openBrowserAsync(`${server}/accounts/verbundene-anwendungen/`)}
                   einzug={rand}
                 />
               ) : null}
-              <Zeile titel="Abmelden" onPress={abmeldenFragen} einzug={rand} />
+              <Zeile pfeil titel="Abmelden" onPress={abmeldenFragen} einzug={rand} />
               {server ? (
-                <Zeile
+                <Zeile pfeil
                   titel="Konto löschen"
                   untertitel="Im Browser; löscht dein mandari-Konto, nicht nur die Anmeldung in der App"
                   onPress={() => WebBrowser.openBrowserAsync(`${server}${KONTO_LOESCHEN_PFAD}`)}

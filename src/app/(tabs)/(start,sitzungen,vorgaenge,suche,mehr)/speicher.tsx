@@ -49,7 +49,7 @@ export default function Speicher() {
             </T>
           </Spalte>
         </View>
-        <Abschnitt titel="Belegt">
+        <Abschnitt titel="Belegt" text>
           <View style={{ paddingHorizontal: rand }}>
             <Spalte>
               <Beschreibung
@@ -64,7 +64,7 @@ export default function Speicher() {
             </Spalte>
           </View>
         </Abschnitt>
-        <Abschnitt titel="Aufräumen">
+        <Abschnitt titel="Aufräumen" text>
           <View style={{ paddingHorizontal: rand, gap: abstand[3], alignItems: 'flex-start' }}>
             <Button
               variante="zweit"

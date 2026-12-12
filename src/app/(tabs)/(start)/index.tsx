@@ -58,7 +58,7 @@ export default function Start() {
         <Zeile titel="Keine angekündigten Sitzungen" untertitel={nurGefolgte.length ? 'in den Gremien, denen du folgst' : null} einzug={rand} />
       )}
       {!nurGefolgte.length ? (
-        <Zeile titel="Gremien auswählen" untertitel="Folge den Gremien, die dich interessieren" onPress={() => router.push('/gremien')} ohneLinie einzug={rand} />
+        <Zeile titel="Gremien auswählen" untertitel="Folge den Gremien, die dich interessieren" onPress={() => router.push('/gremien')} ohneLinie einzug={rand} pfeil />
       ) : null}
     </Abschnitt>
   );

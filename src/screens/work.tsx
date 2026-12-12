@@ -359,7 +359,7 @@ export function AntragInhalt({ id }: { id: string }) {
             </Spalte>
           ) : null}
         </View>
-        <Abschnitt titel="Text">
+        <Abschnitt titel="Text" text>
           <View style={{ paddingHorizontal: rand }}>
             <Spalte>
               {a.inhalt === undefined ? (

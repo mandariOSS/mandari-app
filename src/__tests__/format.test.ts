@@ -1,4 +1,4 @@
-import { groesse, kurz, relativ, seiten, vorZeit } from '@/lib/format';
+import { groesse, kurz, relativ, seiten, tagKurz, vorZeit } from '@/lib/format';
 
 describe('Formatierung', () => {
   it('kurzes Datum auf Deutsch', () => {
@@ -19,6 +19,14 @@ describe('Formatierung', () => {
     expect(seiten(1)).toBe('1 Seite');
     expect(seiten(26)).toBe('26 Seiten');
     expect(seiten(null)).toBe('');
+  });
+
+  it('Tag kurz ohne Umbruch, Jahr nur bei anderem Jahr', () => {
+    const jahr = new Date().getFullYear();
+    const diesJahr = tagKurz(new Date(jahr, 11, 9));
+    expect(diesJahr).not.toMatch(/ /);
+    expect(diesJahr).toBe('9.\u00a0Dez.');
+    expect(tagKurz(new Date(jahr - 1, 0, 5))).toContain(String(jahr - 1));
   });
 
   it('Stand', () => {

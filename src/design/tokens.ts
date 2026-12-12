@@ -11,6 +11,10 @@ export type Schema = 'hell' | 'dunkel';
 type Rueckmeldung = { text: string; flaeche: string };
 
 export type Farben = {
+  /** Seitengrund hinter Gruppen (Start, Detailseiten) */
+  grund: string;
+  /** Fläche einer Gruppe auf dem Seitengrund */
+  karte: string;
   inhalt: string;
   gruppe: string;
   erhoeht: string;
@@ -33,6 +37,8 @@ export type Farben = {
 
 const basis: Record<Schema, Omit<Farben, 'akzent' | 'akzentText' | 'akzentFlaeche' | 'aufAkzent' | 'fokus'>> = {
   hell: {
+    grund: '#f2f3f6',
+    karte: '#ffffff',
     inhalt: '#ffffff',
     gruppe: '#eef0f4',
     erhoeht: '#ffffff',
@@ -48,6 +54,8 @@ const basis: Record<Schema, Omit<Farben, 'akzent' | 'akzentText' | 'akzentFlaech
     info: { text: '#1d4ed8', flaeche: '#e8effd' },
   },
   dunkel: {
+    grund: '#0d1320',
+    karte: '#1a2231',
     inhalt: '#111827',
     gruppe: '#182131',
     erhoeht: '#1f2937',
@@ -85,7 +93,8 @@ export function farben(schema: Schema, bereich: Bereich): Farben {
 /** 4er-Raster */
 export const abstand = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40 } as const;
 
-export const radius = { klein: 4, normal: 6, gross: 8 } as const;
+/** Bedienelemente klein; Gruppen (Listen auf dem Seitengrund) wie in den Systemen der Telefone rund */
+export const radius = { klein: 4, normal: 6, gross: 8, gruppe: 14 } as const;
 
 /** Mindestgröße einer Zielfläche (Apple 44 pt, Android 48 dp; wir nehmen 48) */
 export const zielflaeche = 48;
@@ -104,17 +113,23 @@ export const schrift = {
   fett: 'Inter_700Bold',
 } as const;
 
-/** Typografische Rollen in pt/dp; sie wachsen mit der Schriftgröße des Systems. */
+/**
+ * Typografische Rollen in pt/dp; sie wachsen mit der Schriftgröße des Systems. Inter wirkt durch die große x-Höhe
+ * etwa eine Stufe größer als SF Pro und Roboto, deshalb liegen die Werte eine Stufe unter den Systemvorgaben
+ * (Fließtext 15 statt 16/17, Nebenangaben 13).
+ */
 export const typo = {
-  titel: { fontFamily: schrift.halbfett, fontSize: 22, lineHeight: 28 },
-  abschnitt: { fontFamily: schrift.halbfett, fontSize: 17, lineHeight: 22 },
-  zeile: { fontFamily: schrift.mittel, fontSize: 16, lineHeight: 22 },
-  text: { fontFamily: schrift.normal, fontSize: 16, lineHeight: 24 },
-  lesen: { fontFamily: schrift.normal, fontSize: 17, lineHeight: 26 },
-  meta: { fontFamily: schrift.normal, fontSize: 14, lineHeight: 20 },
-  klein: { fontFamily: schrift.normal, fontSize: 13, lineHeight: 18 },
+  /** Nur für die Einrichtung: eine Frage je Bildschirm */
+  gross: { fontFamily: schrift.halbfett, fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
+  titel: { fontFamily: schrift.halbfett, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
+  abschnitt: { fontFamily: schrift.halbfett, fontSize: 15, lineHeight: 20 },
+  zeile: { fontFamily: schrift.mittel, fontSize: 15, lineHeight: 20 },
+  text: { fontFamily: schrift.normal, fontSize: 15, lineHeight: 21 },
+  lesen: { fontFamily: schrift.normal, fontSize: 15, lineHeight: 23 },
+  meta: { fontFamily: schrift.normal, fontSize: 13, lineHeight: 18 },
+  klein: { fontFamily: schrift.normal, fontSize: 12, lineHeight: 16 },
   marke: { fontFamily: schrift.fett, fontSize: 18, lineHeight: 22 },
-  ziffer: { fontFamily: schrift.halbfett, fontSize: 15, lineHeight: 22, fontVariant: ['tabular-nums' as const] },
+  ziffer: { fontFamily: schrift.mittel, fontSize: 13, lineHeight: 20, fontVariant: ['tabular-nums' as const] },
 } as const;
 
 export type TypoRolle = keyof typeof typo;

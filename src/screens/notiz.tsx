@@ -11,7 +11,7 @@ import { useAbfrage } from '@/data/abfrage';
 import { useKv } from '@/data/kv';
 import { ausstehend, notiz, notizSpeichern, workOrganisationen } from '@/data/repo';
 import { useTheme } from '@/design/theme';
-import { abstand, radius, schrift } from '@/design/tokens';
+import { abstand, schrift } from '@/design/tokens';
 import { vorZeit } from '@/lib/format';
 import { ausgangSenden, befehlEinreihen } from '@/sync/ausgang';
 import { Segment } from '@/ui/bausteine';
@@ -65,7 +65,7 @@ export function Notiz({ bezug, art, top }: { bezug: string; art: 'top' | 'vorlag
         placeholder="Nur für dich, gespeichert auf diesem Gerät"
         placeholderTextColor={f.textLeise}
         textAlignVertical="top"
-        style={[styles.feld, { borderColor: f.feldrand, color: f.text, backgroundColor: f.inhalt }]}
+        style={[styles.feld, { color: f.text }]}
         maxFontSizeMultiplier={2}
       />
       {gespeichert ? (
@@ -92,13 +92,13 @@ export function Notiz({ bezug, art, top }: { bezug: string; art: 'top' | 'vorlag
 }
 
 const styles = StyleSheet.create({
+  // Das Feld ist die Gruppe selbst: ohne eigenen Rahmen, damit kein Kasten im Kasten entsteht
   feld: {
-    borderWidth: 1,
-    borderRadius: radius.normal,
-    minHeight: 112,
-    padding: abstand[3],
-    fontSize: 16,
-    lineHeight: 24,
+    minHeight: 88,
+    padding: 0,
+    fontSize: 15,
+    lineHeight: 22,
     fontFamily: schrift.normal,
+    outlineWidth: 0,
   },
 });

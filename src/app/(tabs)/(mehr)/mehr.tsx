@@ -25,7 +25,7 @@ export default function Mehr() {
     <Seite>
       <Spalte breite={840}>
         <Abschnitt>
-          <Zeile
+          <Zeile pfeil
             titel={person?.name ?? (anmeldung.lesen ? 'Angemeldet' : 'Anmelden')}
             untertitel={anmeldung.lesen ? (person?.email ?? null) : 'Für Aufgaben, Fraktionssitzungen und Termine aus Work'}
             vorne={icon(CircleUser)}
@@ -35,15 +35,15 @@ export default function Mehr() {
           />
         </Abschnitt>
         <Abschnitt titel="Deine Auswahl">
-          <Zeile titel="Gemerkt" meta={merk.filter((m) => m.art !== 'gremium').length ? `${merk.filter((m) => m.art !== 'gremium').length} Einträge` : null} vorne={icon(Bookmark)} onPress={() => router.push('/gemerkt')} einzug={rand} />
-          <Zeile titel="Gremien" meta={merk.some((m) => m.art === 'gremium') ? `${merk.filter((m) => m.art === 'gremium').length} gefolgt` : null} vorne={icon(Users)} onPress={() => router.push('/gremien')} einzug={rand} ohneLinie={!workDa} />
-          {workDa ? <Zeile titel="Aufgaben" meta={offen ? `${offen} offen` : null} vorne={icon(ListChecks)} onPress={() => router.push('/aufgaben')} ohneLinie einzug={rand} /> : null}
+          <Zeile pfeil titel="Gemerkt" meta={merk.filter((m) => m.art !== 'gremium').length ? `${merk.filter((m) => m.art !== 'gremium').length} Einträge` : null} vorne={icon(Bookmark)} onPress={() => router.push('/gemerkt')} einzug={rand} />
+          <Zeile pfeil titel="Gremien" meta={merk.some((m) => m.art === 'gremium') ? `${merk.filter((m) => m.art === 'gremium').length} gefolgt` : null} vorne={icon(Users)} onPress={() => router.push('/gremien')} einzug={rand} ohneLinie={!workDa} />
+          {workDa ? <Zeile pfeil titel="Aufgaben" meta={offen ? `${offen} offen` : null} vorne={icon(ListChecks)} onPress={() => router.push('/aufgaben')} ohneLinie einzug={rand} /> : null}
         </Abschnitt>
         <Abschnitt titel="App">
-          <Zeile titel="Kommunen" untertitel={ks.map((k) => k.display_name).join(', ') || null} vorne={icon(MapPin)} onPress={() => router.push('/kommunen')} einzug={rand} />
-          <Zeile titel="Offline und Speicher" vorne={icon(HardDrive)} onPress={() => router.push('/speicher')} einzug={rand} />
-          <Zeile titel="Einstellungen" vorne={icon(Settings2)} onPress={() => router.push('/einstellungen')} einzug={rand} />
-          <Zeile titel="Über mandari" vorne={icon(Info)} onPress={() => router.push('/ueber')} ohneLinie einzug={rand} />
+          <Zeile pfeil titel="Kommunen" untertitel={ks.map((k) => k.display_name).join(', ') || null} vorne={icon(MapPin)} onPress={() => router.push('/kommunen')} einzug={rand} />
+          <Zeile pfeil titel="Offline und Speicher" vorne={icon(HardDrive)} onPress={() => router.push('/speicher')} einzug={rand} />
+          <Zeile pfeil titel="Einstellungen" vorne={icon(Settings2)} onPress={() => router.push('/einstellungen')} einzug={rand} />
+          <Zeile pfeil titel="Über mandari" vorne={icon(Info)} onPress={() => router.push('/ueber')} ohneLinie einzug={rand} />
         </Abschnitt>
       </Spalte>
       <View />

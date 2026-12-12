@@ -33,6 +33,13 @@ export function wann(d: Date): string {
   return r.includes('.') ? d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : r;
 }
 
+/** „12. Nov.“, in einem anderen Jahr „12. Nov. 2025“ */
+export function tagKurz(d: Date): string {
+  const anderesJahr = d.getFullYear() !== new Date().getFullYear();
+  // Geschützte Leerzeichen: „9. Dez.“ bricht nie mitten im Datum um
+  return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', ...(anderesJahr ? { year: 'numeric' } : {}) }).replace(/ /g, '\u00a0');
+}
+
 export function monat(d: Date): string {
   return monatFormat.format(d);
 }

@@ -11,7 +11,7 @@ import type { OParlKommuneEintrag } from '@/api/typen';
 import { anmelden } from '@/auth/anmeldung';
 import { kvSchreiben } from '@/data/db';
 import { useFensterklasse, useTheme } from '@/design/theme';
-import { abstand, radius, schrift } from '@/design/tokens';
+import { abstand, schrift } from '@/design/tokens';
 import { VORGABE_SERVER } from '@/konfig';
 import { kommuneFolgen } from '@/sync/kommune';
 import { Hinweis, Laden, Suchfeld } from '@/ui/bausteine';
@@ -106,7 +106,7 @@ export default function Einrichtung() {
       <View style={[styles.flaeche, { backgroundColor: f.inhalt }]}>
         {kopf}
         <View style={[styles.spalte, { paddingHorizontal: rand }]}>
-          <T rolle="titel" ueberschrift>
+          <T rolle="gross" ueberschrift>
             Hast du ein Mandat?
           </T>
           <T rolle="text" farbe="sekundaer">
@@ -139,7 +139,7 @@ export default function Einrichtung() {
     <KeyboardAvoidingView style={[styles.flaeche, { backgroundColor: f.inhalt }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {kopf}
       <View style={[styles.spalte, { paddingHorizontal: rand, paddingBottom: 0 }]}>
-        <T rolle="titel" ueberschrift>
+        <T rolle="gross" ueberschrift>
           Welche Kommune interessiert dich?
         </T>
         <T rolle="text" farbe="sekundaer">
@@ -222,7 +222,7 @@ function ServerWahl({ aktuell, zurueck, uebernehmen }: { aktuell: string; zuruec
   return (
     <View style={[styles.flaeche, { backgroundColor: f.inhalt, paddingTop: insets.top + abstand[8] }]}>
       <View style={[styles.spalte, { paddingHorizontal: rand }]}>
-        <T rolle="titel" ueberschrift>
+        <T rolle="gross" ueberschrift>
           Andere mandari-Installation
         </T>
         <T rolle="text" farbe="sekundaer">
@@ -263,5 +263,5 @@ const styles = StyleSheet.create({
   spalte: { gap: abstand[4], paddingBottom: abstand[4], maxWidth: 560, width: '100%', alignSelf: 'center' },
   liste: { flex: 1 },
   knoepfe: { gap: abstand[2], alignItems: 'flex-start' },
-  feld: { borderWidth: 1, borderRadius: radius.normal, minHeight: 48, paddingHorizontal: abstand[3], fontSize: 16, fontFamily: schrift.normal },
+  feld: { borderWidth: 1, borderRadius: 12, minHeight: 48, paddingHorizontal: abstand[3], fontSize: 15, fontFamily: schrift.normal },
 });

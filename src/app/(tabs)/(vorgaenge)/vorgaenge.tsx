@@ -77,7 +77,7 @@ export default function Vorgaenge() {
   const liste = zeigtAntraege ? (
     <Bereichsfarbe bereich="mandat">
       <FlatList
-        style={{ flex: 1, backgroundColor: f.inhalt }}
+        style={{ flex: 1, backgroundColor: f.karte }}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         data={antraegeGefiltert}
@@ -103,7 +103,7 @@ export default function Vorgaenge() {
     </Bereichsfarbe>
   ) : (
     <FlatList
-      style={{ flex: 1, backgroundColor: f.inhalt }}
+      style={{ flex: 1, backgroundColor: f.karte }}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       data={gefiltert}
@@ -129,7 +129,7 @@ export default function Vorgaenge() {
 
   if (!weit) return liste;
   return (
-    <View style={[styles.zwei, { backgroundColor: f.inhalt }]}>
+    <View style={[styles.zwei, { backgroundColor: f.karte }]}>
       <View style={[styles.links, { borderRightColor: f.linie }]}>{liste}</View>
       <View style={styles.rechts}>
         {auswahl ? zeigtAntraege ? <AntragInhalt key={auswahl} id={auswahl} /> : <VorlageInhalt key={auswahl} id={auswahl} /> : <Leer titel="Nichts gewählt" />}
