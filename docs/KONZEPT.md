@@ -104,8 +104,11 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
   Mandatsbereich.
 - Keine Tracking- oder Analyse-SDKs, keine Werbe-ID, keine Inhalte bei Dritten. Absturzberichte nur selbst gehostet
   (später).
-- Nichtöffentliche Sitzungsunterlagen kommen erst, wenn die nichtöffentliche Ausgabe nach dem Pentest eingeschaltet
-  ist und die Körperschaft die Offline-Ablage erlaubt (#761). Dann zusätzlich SQLCipher für die Datenbank und die
+- Nichtöffentliche Sitzungsunterlagen zeigt die App noch nicht. Sie hängt an keiner bestimmten Quelle dafür: Die
+  nichtöffentliche Ausgabe #565 geht in heutiger Fassung nicht in Betrieb, die Quelle folgt nach dem Piloten
+  kommParl 2.0 (Stand 12.12.2026). Der Abgleich liest über die Schicht in `src/api/` und `src/sync/`; eine neue
+  Quelle kommt dort als weiterer Leser dazu, ohne Bildschirme zu ändern. Voraussetzung bleibt, dass die
+  Körperschaft die Offline-Ablage erlaubt (#761). Dann zusätzlich SQLCipher für die Datenbank und die
   Exportangaben für Apple; bis dahin nutzt die App nur die Verschlüsselung der Plattform.
 
 ### Datensparsamkeit
