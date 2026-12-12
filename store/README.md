@@ -26,6 +26,9 @@ Stadt sind bewusst nicht dabei.
 | `telefon/4-suche.png` | Suche „Radverkehr“ auf dem Gerät |
 | `telefon/5-pdf.png` | Tagesordnung als PDF in der App |
 | `telefon/6-dunkel.png` | Tagesordnung mit Zwischenüberschriften im dunklen Erscheinungsbild |
+| `tablet/1-start.png` | Tablet quer (2560 × 1600): Seitenleiste, Sitzungen und Vorlagen nebeneinander |
+| `tablet/2-sitzungen.png` | Tablet: Sitzungsliste und Sitzung nebeneinander |
+| `tablet/3-vorgang.png` | Tablet: Vorgänge und Vorlage nebeneinander |
 | `play-grafik.png` | Grafik für Google Play (1024 × 500), erzeugt mit `python scripts/play-grafik.py store/screenshots/telefon/1-start.png` |
 
 Neu aufnehmen: `adb shell wm size 1080x2160`, Demo-Modus der Statusleiste einschalten
@@ -53,7 +56,7 @@ Diese Schritte kann nur mandari selbst erledigen, weil sie Konten, Verträge ode
    Stores, nie im Repo.
 7. **iOS-Bildschirmfotos.** Unter Windows läuft kein iOS-Simulator. Nach dem ersten EAS-Build für den Simulator
    (`eas build -p ios --profile preview`) die Fotos für iPhone 6,9 Zoll (1320 × 2868) und iPad 13 Zoll
-   (2064 × 2752) aufnehmen. Die Android-Fotos für Telefone liegen bei; Tablet-Fotos folgen.
+   (2064 × 2752) aufnehmen. Die Android-Fotos für Telefon und Tablet liegen bei.
 
 ## Bauen und einreichen
 
