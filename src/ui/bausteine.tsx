@@ -41,7 +41,7 @@ export function Abschnitt({
           <T rolle="abschnitt" ueberschrift style={{ flex: 1 }}>
             {titel}
           </T>
-          {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} /> : null}
+          {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} style={{ marginRight: -abstand[2] }} /> : null}
         </View>
       ) : null}
       {children}
@@ -76,7 +76,7 @@ export function Hinweis({
         {titel}
       </T>
       {text ? <T rolle="meta">{text}</T> : null}
-      {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} style={{ marginLeft: -8 }} /> : null}
+      {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} buendig /> : null}
     </View>
   );
 }

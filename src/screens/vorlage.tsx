@@ -4,7 +4,7 @@ import { useAbfrage } from '@/data/abfrage';
 import { beratungen, dateienVon, vorlage, vorlagenJson } from '@/data/repo';
 import { useFensterklasse, useTheme } from '@/design/theme';
 import { abstand } from '@/design/tokens';
-import { kurz, wann, zuDatum } from '@/lib/format';
+import { kurz, vorlagenart, wann, zuDatum } from '@/lib/format';
 import { zuSitzung } from '@/navigation/wege';
 import { useAbgleich } from '@/sync/abgleich';
 import { Abschnitt, Beschreibung, Kalenderblatt, Laden, Leer, StatusPunkt } from '@/ui/bausteine';
@@ -37,7 +37,7 @@ export function VorlageInhalt({ id }: { id: string }) {
       <View style={{ paddingHorizontal: rand, paddingTop: abstand[4], gap: abstand[2] }}>
         <Spalte>
           <T rolle="meta" farbe="sekundaer" selectable>
-            {[z.paper_type, z.reference].filter(Boolean).join(' ')}
+            {[vorlagenart(z.paper_type), z.reference].filter(Boolean).join(' ')}
           </T>
           <T rolle="titel" ueberschrift selectable>
             {z.name ?? z.reference ?? 'Vorlage'}

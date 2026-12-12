@@ -18,11 +18,13 @@ type Props = {
   /** Volle Breite (nur auf schmalen Bildschirmen sinnvoll) */
   breit?: boolean;
   hinweis?: string;
+  /** Stiller Knopf unter Text: Die Schrift steht bündig mit dem Text darüber statt um den Innenabstand eingerückt. */
+  buendig?: boolean;
   style?: ViewStyle;
 };
 
 /** Knopf mit einer klaren Aufgabe. Höhe 44 pt; die Zielfläche bleibt mindestens 48 dp. */
-export function Button({ titel, onPress, variante = 'zweit', icon: Icon, laedt, deaktiviert, breit, hinweis, style }: Props) {
+export function Button({ titel, onPress, variante = 'zweit', icon: Icon, laedt, deaktiviert, breit, hinweis, buendig, style }: Props) {
   const { f } = useTheme();
   const aus = deaktiviert || laedt;
   const farbe =
@@ -43,6 +45,7 @@ export function Button({ titel, onPress, variante = 'zweit', icon: Icon, laedt, 
         variante === 'zweit' && { borderWidth: 1, borderColor: f.feldrand, backgroundColor: f.inhalt },
         variante === 'gefahr' && { borderWidth: 1, borderColor: f.fehler.text },
         variante === 'still' && styles.still,
+        buendig && styles.buendig,
         pressed && { opacity: 0.75 },
         aus && { opacity: 0.5 },
         style,
@@ -95,6 +98,7 @@ const styles = StyleSheet.create({
   },
   breit: { alignSelf: 'stretch' },
   still: { paddingHorizontal: abstand[2] },
+  buendig: { marginLeft: -abstand[2], alignSelf: 'flex-start' },
   innen: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: abstand[2] },
   symbol: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

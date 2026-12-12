@@ -1,5 +1,6 @@
 import { ApiFehler } from '@/api/http';
 import { ftsAusdruck } from '@/data/repo';
+import { vorlagenart } from '@/lib/format';
 import { fehlerFolge } from '@/sync/ausgang';
 
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
@@ -46,5 +47,14 @@ describe('Ausgang', () => {
   it('versucht es bei Serverfehlern und Unbekanntem erneut', () => {
     expect(fehlerFolge(fehler(503, 'server'))).toBe('fehler');
     expect(fehlerFolge(new Error('kaputt'))).toBe('fehler');
+  });
+});
+
+describe('Vorlagenart', () => {
+  it('nennt die Rubrik „Vorlagen“ in der Einzahl', () => {
+    expect(vorlagenart('Vorlagen')).toBe('Vorlage');
+    expect(vorlagenart('Antrag an den Rat')).toBe('Antrag an den Rat');
+    expect(vorlagenart(null)).toBeNull();
+    expect(vorlagenart('')).toBeNull();
   });
 });

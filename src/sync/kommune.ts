@@ -11,6 +11,7 @@ import { listeLesen, uuidAus } from '@/api/oparl';
 import type { OParlAgendaItem, OParlConsultation, OParlFile, OParlMeeting, OParlOrganization, OParlPaper } from '@/api/typen';
 import { alle, ausfuehren, kvLesen, kvSchreiben, melden, transaktion } from '@/data/db';
 import { ABGLEICH } from '@/konfig';
+import { vorlagenart } from '@/lib/format';
 
 export type BodyZeile = {
   id: string;
@@ -337,7 +338,7 @@ export async function vorlageSchreiben(d: SQLiteDatabase, body: string, p: OParl
     ref: p.id,
     art: 'vorlage',
     titel: p.name ?? p.reference ?? 'Vorlage',
-    untertitel: [p.reference, p.paperType].filter(Boolean).join(', '),
+    untertitel: [p.reference, vorlagenart(p.paperType)].filter(Boolean).join(', '),
     inhalt: [r['mandari:summary'], r['mandari:originatorName']].filter((x) => typeof x === 'string').join('\n'),
     body,
     datum: p.date ?? '',

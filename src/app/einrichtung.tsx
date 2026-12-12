@@ -116,7 +116,7 @@ export default function Einrichtung() {
           {anmeldeFehler ? <Hinweis ton="fehler" titel="Anmeldung nicht möglich" text={anmeldeFehler} /> : null}
           <View style={styles.knoepfe}>
             <Button variante="haupt" titel="Mit mandari-Konto anmelden" onPress={mitKonto} laedt={meldetAn} />
-            <Button variante="still" titel="Ohne Konto weiter" onPress={fertig} />
+            <Button variante="still" titel="Ohne Konto weiter" onPress={fertig} buendig />
           </View>
           <T rolle="klein" farbe="leise">
             Ohne Konto zeigt die App alle öffentlichen Ratsinformationen. Anmelden kannst du dich jederzeit unter „Mehr“.
@@ -188,7 +188,7 @@ export default function Einrichtung() {
           }
           ListFooterComponent={
             <View style={{ paddingHorizontal: rand, paddingTop: abstand[4] }}>
-              <Button variante="still" titel="Andere mandari-Installation" onPress={() => setSchritt('server')} style={{ marginLeft: -abstand[2], alignSelf: 'flex-start' }} />
+              <Button variante="still" titel="Andere mandari-Installation" onPress={() => setSchritt('server')} buendig />
             </View>
           }
         />
@@ -250,7 +250,7 @@ function ServerWahl({ aktuell, zurueck, uebernehmen }: { aktuell: string; zuruec
         {fehler ? <Hinweis ton="fehler" titel="Diese Adresse passt nicht" text={fehler} /> : null}
         <View style={styles.knoepfe}>
           <Button variante="haupt" titel="Übernehmen" onPress={pruefen} laedt={pruefe} />
-          <Button variante="still" titel="Zurück" onPress={zurueck} />
+          <Button variante="still" titel="Zurück" onPress={zurueck} buendig />
         </View>
       </View>
     </View>

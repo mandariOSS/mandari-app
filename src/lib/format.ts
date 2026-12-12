@@ -74,3 +74,9 @@ export function seiten(n: number | null | undefined): string {
   if (!n) return '';
   return n === 1 ? '1 Seite' : `${n} Seiten`;
 }
+
+/** Art einer Vorlage in der Einzahl: Manche Systeme liefern statt der Art ihre Rubrik („Vorlagen“). */
+export function vorlagenart(art: string | null | undefined): string | null {
+  if (!art) return null;
+  return art.trim() === 'Vorlagen' ? 'Vorlage' : art;
+}

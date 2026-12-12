@@ -47,7 +47,7 @@ export function SitzungInhalt({ id }: { id: string }) {
 
   return (
     <Seite onRefresh={abgleichen} aktualisiert={laeuft}>
-      <View style={{ paddingHorizontal: rand, paddingTop: abstand[4], gap: abstand[1] }}>
+      <View style={{ paddingHorizontal: rand, paddingTop: abstand[4], gap: abstand[2] }}>
         <Spalte>
           <T rolle="titel" ueberschrift selectable>
             {z.name ?? 'Sitzung'}

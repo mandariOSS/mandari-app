@@ -43,7 +43,7 @@ export function TopInhalt({ id }: { id: string }) {
           titel={z.name ?? 'TOP'}
         />
       </View>
-      <Abschnitt titel="Sitzung">
+      <Abschnitt titel={z.paper_id ? 'Sitzung und Vorlage' : 'Sitzung'}>
         <Zeile titel={z.meeting_name ?? 'Sitzung'} untertitel={start ? tag(start) : null} onPress={() => zuSitzung(z.meeting)} ohneLinie={!z.paper_id} einzug={rand} />
         {z.paper_id ? (
           <Zeile titel={z.paper_name ?? 'Vorlage'} untertitel={z.paper_reference ? `Vorlage ${z.paper_reference}` : 'Vorlage'} onPress={() => z.paper_id && zuVorlage(z.paper_id)} ohneLinie einzug={rand} />

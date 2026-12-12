@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { DateiZeile, SitzungZeile, VorlageZeile } from '@/data/repo';
 import { useTheme } from '@/design/theme';
 import { abstand } from '@/design/tokens';
-import { groesse, kurz, seiten, uhrzeit, wann, zuDatum } from '@/lib/format';
+import { groesse, kurz, seiten, uhrzeit, vorlagenart, wann, zuDatum } from '@/lib/format';
 import { zuDokument } from '@/navigation/wege';
 import { dateiVorhanden } from '@/sync/dateien';
 import { Kalenderblatt, StatusPunkt } from '@/ui/bausteine';
@@ -64,7 +64,7 @@ export function VorlagenZeile({
   return (
     <Zeile
       titel={v.name ?? v.reference ?? 'Vorlage'}
-      untertitel={[v.reference, v.paper_type, v.date ? kurz(v.date) : null].filter(Boolean).join(', ') || null}
+      untertitel={[v.reference, vorlagenart(v.paper_type), v.date ? kurz(v.date) : null].filter(Boolean).join(', ') || null}
       onPress={onPress}
       gewaehlt={gewaehlt}
       ohneLinie={ohneLinie}
