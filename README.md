@@ -33,6 +33,16 @@ npm run android      # Entwicklungs-Build auf Emulator oder Gerät (Android SDK 
 npm run ios          # nur auf macOS
 ```
 
+Lokale Android-Builds unter Windows brauchen CMake ab 3.31 (mit Ninja 1.12), sonst bricht der C++-Teil am
+Pfadlimit von 260 Zeichen ab („Filename longer than 260 characters“). Lange Pfade müssen in Windows eingeschaltet sein
+(`LongPathsEnabled`). Nach `npx expo prebuild` in `android/local.properties` eintragen:
+
+```properties
+cmake.dir=C\:/Pfad/zum/Android/sdk/cmake/3.31.6
+```
+
+EAS baut unter Linux bzw. macOS und braucht das nicht.
+
 Vor jedem Commit:
 
 ```bash
