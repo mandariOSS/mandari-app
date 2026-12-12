@@ -271,12 +271,14 @@ export function Segment<W extends string>({
 }
 
 /** Datum einer Sitzung als kleine Kachel: Wochentag und Tag auf der Akzentfläche. */
-export function Kalenderblatt({ datum, abgesagt }: { datum: Date; abgesagt?: boolean }) {
+/** Datumskachel; in einer ausgewählten Zeile (Akzentfläche) hebt sie sich hell davon ab. */
+export function Kalenderblatt({ datum, abgesagt, aufAkzent }: { datum: Date; abgesagt?: boolean; aufAkzent?: boolean }) {
   const { f } = useTheme();
   const wochentag = datum.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
   const farbe = abgesagt ? f.textLeise : f.akzentText;
+  const flaeche = aufAkzent ? f.karte : abgesagt ? f.gruppe : f.akzentFlaeche;
   return (
-    <View importantForAccessibility="no-hide-descendants" style={[styles.blatt, { backgroundColor: abgesagt ? f.gruppe : f.akzentFlaeche }]}>
+    <View importantForAccessibility="no-hide-descendants" style={[styles.blatt, { backgroundColor: flaeche }]}>
       <T rolle="klein" style={{ color: farbe, fontFamily: schrift.mittel, fontSize: 11, lineHeight: 13 }}>
         {wochentag}
       </T>

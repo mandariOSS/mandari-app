@@ -38,7 +38,7 @@ export function SitzungsZeile({
       untertitel={meta || null}
       titelZeilen={2}
       untertitelZeilen={1}
-      vorne={start ? <Kalenderblatt datum={start} abgesagt={!!s.cancelled} /> : null}
+      vorne={start ? <Kalenderblatt datum={start} abgesagt={!!s.cancelled} aufAkzent={gewaehlt} /> : null}
       hinten={s.cancelled ? <StatusPunkt ton="fehler" text="abgesagt" /> : s.offline ? <StatusPunkt ton="akzent" text="offline" /> : undefined}
       onPress={onPress}
       gewaehlt={gewaehlt}

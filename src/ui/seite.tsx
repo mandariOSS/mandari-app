@@ -104,7 +104,6 @@ export function Spalte({ children, breite = 720 }: { children: ReactNode; breite
 /** Zwei Bereiche nebeneinander ab weiter Fensterbreite, sonst untereinander. */
 export function Nebeneinander({ links, rechts, verhaeltnis = 0.42 }: { links: ReactNode; rechts: ReactNode; verhaeltnis?: number }) {
   const { klasse } = useFensterklasse();
-  const { f } = useTheme();
   if (klasse !== 'weit') {
     return (
       <View>
@@ -115,7 +114,8 @@ export function Nebeneinander({ links, rechts, verhaeltnis = 0.42 }: { links: Re
   }
   return (
     <View style={styles.zwei}>
-      <View style={{ flex: verhaeltnis, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: f.linie }}>{links}</View>
+      {/* Ohne Trennlinie: die Gruppen auf dem Seitengrund trennen die Spalten schon */}
+      <View style={{ flex: verhaeltnis }}>{links}</View>
       <View style={{ flex: 1 - verhaeltnis }}>{rechts}</View>
     </View>
   );
