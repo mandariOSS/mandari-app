@@ -9,7 +9,28 @@ Predictive Back, iPad und Android-Tablet mit eigener Aufteilung.
 | [texte.de.md](texte.de.md) | Name, Untertitel, Beschreibung, Schlüsselwörter, Kategorie, Altersfreigabe; Längen mit `node scripts/store-laengen.mjs` geprüft |
 | [datenschutz-angaben.md](datenschutz-angaben.md) | Antworten für „App-Datenschutz“ (Apple) und „Datensicherheit“ (Google) |
 | [datenschutzhinweise-app.md](datenschutzhinweise-app.md) | Entwurf des App-Abschnitts der Datenschutzerklärung auf mandari.de |
-| [screenshots/](screenshots/) | Bildschirmfotos aus dem Android-Emulator (Telefon und Tablet) |
+| [screenshots/](screenshots/) | Bildschirmfotos aus dem Android-Emulator und die Grafik für Google Play |
+
+## Bildschirmfotos
+
+Aufgenommen am 12.12.2026 mit der Release-Fassung im Android-Emulator, Daten aus Münster. Format 1080 × 2160
+(Google Play erlaubt höchstens 2 : 1), Statusleiste im Demo-Modus (9:41 Uhr, ohne Benachrichtigungen). Auf den
+Fotos stehen keine personenbezogenen Daten; Vorlagen-PDFs mit Namen und Telefonnummern von Mitarbeitenden der
+Stadt sind bewusst nicht dabei.
+
+| Datei | Zeigt |
+|---|---|
+| `telefon/1-start.png` | Start: nächste Sitzungen mit Datumskachel |
+| `telefon/2-sitzung.png` | Sitzung des Rates mit Unterlagen, „Offline speichern“ und Tagesordnung |
+| `telefon/3-vorlage.png` | Vorlage mit Zusammenfassung und Beratungsfolge |
+| `telefon/4-suche.png` | Suche „Radverkehr“ auf dem Gerät |
+| `telefon/5-pdf.png` | Tagesordnung als PDF in der App |
+| `telefon/6-dunkel.png` | Tagesordnung mit Zwischenüberschriften im dunklen Erscheinungsbild |
+| `play-grafik.png` | Grafik für Google Play (1024 × 500), erzeugt mit `python scripts/play-grafik.py store/screenshots/telefon/1-start.png` |
+
+Neu aufnehmen: `adb shell wm size 1080x2160`, Demo-Modus der Statusleiste einschalten
+(`am broadcast -a com.android.systemui.demo -e command enter` und `… -e command clock -e hhmm 0941`), danach
+`adb shell wm size reset`.
 
 ## Offene Punkte bei mandari
 
@@ -32,8 +53,7 @@ Diese Schritte kann nur mandari selbst erledigen, weil sie Konten, Verträge ode
    Stores, nie im Repo.
 7. **iOS-Bildschirmfotos.** Unter Windows läuft kein iOS-Simulator. Nach dem ersten EAS-Build für den Simulator
    (`eas build -p ios --profile preview`) die Fotos für iPhone 6,9 Zoll (1320 × 2868) und iPad 13 Zoll
-   (2064 × 2752) aufnehmen. Die Android-Fotos liegen bei.
-8. **Grafik für Google Play** (1024 × 500) liegt unter `screenshots/play-grafik.png`.
+   (2064 × 2752) aufnehmen. Die Android-Fotos für Telefone liegen bei; Tablet-Fotos folgen.
 
 ## Bauen und einreichen
 
