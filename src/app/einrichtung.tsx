@@ -188,7 +188,7 @@ export default function Einrichtung() {
           }
           ListFooterComponent={
             <View style={{ paddingHorizontal: rand, paddingTop: abstand[4] }}>
-              <Button variante="still" titel="Andere mandari-Installation" onPress={() => setSchritt('server')} />
+              <Button variante="still" titel="Andere mandari-Installation" onPress={() => setSchritt('server')} style={{ marginLeft: -abstand[2], alignSelf: 'flex-start' }} />
             </View>
           }
         />

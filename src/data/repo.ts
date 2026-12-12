@@ -262,10 +262,12 @@ export async function suchen(q: string, body: string | null, grenze = 60): Promi
   const ausdruck = ftsAusdruck(text);
   if (hatVolltext() && ausdruck) {
     return alle<Treffer>(
+      // Treffer im Titel zuerst, dann nach Relevanz (bm25: Titel 8, Untertitel 3, Text 1), dann die neueren
       `SELECT art, ref, titel, untertitel, datum FROM suche WHERE suche MATCH ? ${bodyFilter}
-       ORDER BY bm25(suche, 8.0, 3.0, 1.0), datum DESC LIMIT ?`,
+       ORDER BY CASE WHEN titel LIKE ? THEN 0 ELSE 1 END, bm25(suche, 8.0, 3.0, 1.0), datum DESC LIMIT ?`,
       ausdruck,
       ...(body ? [body] : []),
+      `%${text.replace(/[%_]/g, '')}%`,
       grenze,
     );
   }

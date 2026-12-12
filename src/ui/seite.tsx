@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useFensterklasse, useTheme } from '@/design/theme';
@@ -22,6 +22,7 @@ export function Seite({
   style?: ViewStyle;
 }) {
   const { f } = useTheme();
+  const gezogen = useGezogen(!!aktualisiert);
   return (
     <ScrollView
       style={{ backgroundColor: flaeche === 'gruppe' ? f.gruppe : f.inhalt }}
@@ -29,12 +30,44 @@ export function Seite({
       contentContainerStyle={[styles.inhalt, style]}
       keyboardShouldPersistTaps="handled"
       refreshControl={
-        onRefresh ? <RefreshControl refreshing={!!aktualisiert} onRefresh={onRefresh} tintColor={f.textSekundaer} /> : undefined
+        onRefresh ? (
+          <RefreshControl
+            refreshing={gezogen.aktiv}
+            onRefresh={() => {
+              gezogen.start();
+              onRefresh();
+            }}
+            tintColor={f.textSekundaer}
+            colors={[f.akzent]}
+            progressBackgroundColor={f.erhoeht}
+          />
+        ) : undefined
       }
     >
       <View style={styles.begrenzt}>{children}</View>
     </ScrollView>
   );
+}
+
+/**
+ * Der Kreis zum Aktualisieren erscheint nur nach eigenem Ziehen, nicht bei jedem Abgleich im Hintergrund; dafür gibt
+ * es die Statuszeile. Er verschwindet, wenn der angestoßene Abgleich endet, oder nach kurzer Zeit, falls keiner
+ * beginnt (etwa ohne Netz).
+ */
+function useGezogen(laeuft: boolean) {
+  const [aktiv, setAktiv] = useState(false);
+  const [lief, setLief] = useState(false);
+  if (aktiv && laeuft && !lief) setLief(true);
+  if (aktiv && lief && !laeuft) {
+    setAktiv(false);
+    setLief(false);
+  }
+  useEffect(() => {
+    if (!aktiv || lief) return;
+    const t = setTimeout(() => setAktiv(false), 1500);
+    return () => clearTimeout(t);
+  }, [aktiv, lief]);
+  return { aktiv, start: () => setAktiv(true) };
 }
 
 /** Begrenzt auf die Breite der Lesespalte, links ausgerichtet. */

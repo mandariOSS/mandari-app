@@ -55,8 +55,7 @@ export default function Suche() {
       renderItem={({ item, index, section }) => (
         <Zeile
           titel={item.titel}
-          untertitel={item.untertitel || null}
-          meta={item.art === 'vorlage' && item.datum ? kurz(item.datum) : null}
+          untertitel={[item.untertitel, item.art === 'vorlage' && item.datum ? kurz(item.datum) : null].filter(Boolean).join(', ') || null}
           onPress={() => zuTreffer(item.art, item.ref)}
           ohneLinie={index === section.data.length - 1}
           einzug={rand}

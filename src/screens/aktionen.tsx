@@ -22,9 +22,11 @@ export function Aktionen({
 }) {
   const gemerkt = useAbfrage(() => istGemerkt(merk.ref), ['bookmark'], [merk.ref]).daten;
   return (
-    <View style={styles.leiste}>
+    // Mit Hauptknopf vorne stehen die Symbole rechts; ohne ihn links, das erste Symbol bündig mit dem Text darüber
+    // (Knopf 44, Symbol 22: 11 Einzug)
+    <View style={[styles.leiste, !vorne && { marginLeft: -11 }]}>
       {vorne}
-      <View style={{ flex: 1 }} />
+      {vorne ? <View style={{ flex: 1 }} /> : null}
       <SymbolKnopf
         icon={gemerkt ? BookmarkCheck : Bookmark}
         beschriftung={gemerkt ? 'Nicht mehr merken' : 'Merken'}

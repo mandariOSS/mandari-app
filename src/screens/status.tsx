@@ -15,7 +15,7 @@ export function Datenstand() {
   return (
     <View style={{ paddingHorizontal: rand, paddingTop: abstand[2], gap: abstand[3] }}>
       {laeuft ? (
-        <StatusPunkt ton="akzent" text={text ? `Abgleich: ${text}` : 'Abgleich läuft'} />
+        <StatusPunkt ton="akzent" text={text ? `Abgleich ${text}` : 'Abgleich läuft'} />
       ) : online ? (
         <StatusPunkt ton="neutral" text={`Stand ${vorZeit(zuletzt)}`} />
       ) : (
