@@ -7,6 +7,7 @@ import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 
 import { ApiFehler, abrufen, jsonHolen } from '@/api/http';
+import { appBekannt } from '@/api/oparl';
 import { CLIENT_ID, REDIRECT_NATIV, SCOPES_LESEN, SCOPES_SCHREIBEN } from '@/konfig';
 
 import { idTokenLesen, ketteAnlegen, type Stufe, type TokenAntwort } from './tokens';
@@ -23,6 +24,12 @@ type Discovery = {
 
 export type AnmeldeErgebnis = { ok: true } | { ok: false; grund: 'abgebrochen' | 'fehler'; meldung?: string };
 
+/** Text, wenn der Server die App (noch) nicht kennt oder keine Anmeldung anbietet */
+export function nichtEingerichtet(server: string): string {
+  const host = server.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  return `${host} hat die Anmeldung für die App noch nicht eingerichtet. Alles Öffentliche geht auch ohne Konto.`;
+}
+
 export function redirectUri(): string {
   return AuthSession.makeRedirectUri({ native: REDIRECT_NATIV, path: 'oauth/callback' });
 }
@@ -33,6 +40,10 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     d = await jsonHolen<Discovery>(`${server}/.well-known/openid-configuration`);
   } catch (e) {
     return { ok: false, grund: 'fehler', meldung: e instanceof Error ? e.message : String(e) };
+  }
+  // Kennt der Server die App nicht, endete die Anmeldeseite in einer Sackgasse; dann gar nicht erst öffnen
+  if (!(await appBekannt(d.token_endpoint))) {
+    return { ok: false, grund: 'fehler', meldung: nichtEingerichtet(server) };
   }
   const nonce = Crypto.randomUUID();
   const uri = redirectUri();

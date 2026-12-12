@@ -65,6 +65,7 @@ export default function Einrichtung() {
     if (!faeh) return;
     await kvSchreiben('server', server);
     await kvSchreiben('faehigkeiten', JSON.stringify(faeh));
+    await kvSchreiben('faehigkeiten.stand', String(Date.now()));
     await kommuneFolgen(server, {
       body: k.body,
       name: k.name,

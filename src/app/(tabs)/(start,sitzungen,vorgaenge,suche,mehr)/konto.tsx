@@ -3,10 +3,10 @@
  */
 import { Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
-import { anmelden } from '@/auth/anmeldung';
+import { anmelden, nichtEingerichtet } from '@/auth/anmeldung';
 import { useAnmeldung } from '@/auth/konto';
 import { abmelden, schreibenBis } from '@/auth/tokens';
 import { allesLoeschen } from '@/data/db';
@@ -17,6 +17,7 @@ import { abstand } from '@/design/tokens';
 import { kurz } from '@/lib/format';
 import { useJetzt } from '@/lib/zeit';
 import { useAbgleich } from '@/sync/abgleich';
+import { faehigkeitenAuffrischen } from '@/sync/alles';
 import { ausgangSenden } from '@/sync/ausgang';
 import { Abschnitt, Beschreibung, Hinweis } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
@@ -32,6 +33,12 @@ export default function Konto() {
   const { abgleichen } = useAbgleich();
   const [laeuft, setLaeuft] = useState<'lesen' | 'schreiben' | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const angemeldet = !!anmeldung.lesen;
+
+  // Ob der Server die App inzwischen eingetragen hat, kann sich seit der Einrichtung geändert haben
+  useEffect(() => {
+    if (server && !angemeldet) void faehigkeitenAuffrischen(server);
+  }, [server, angemeldet]);
 
   async function los(stufe: 'lesen' | 'schreiben') {
     if (!server) return;
@@ -91,7 +98,7 @@ export default function Konto() {
                   offline. Die Anmeldung öffnet die Seite von mandari; Passwort und zweiter Faktor bleiben dort.
                 </T>
                 {faeh && !faeh.anmeldung ? (
-                  <Hinweis ton="info" titel="Diese Installation bietet keine Anmeldung für Apps an." />
+                  <Hinweis ton="info" titel="Anmelden geht hier noch nicht" text={nichtEingerichtet(faeh.server)} />
                 ) : (
                   <View style={{ alignItems: 'flex-start' }}>
                     <Button variante="haupt" titel="Anmelden" onPress={() => los('lesen')} laedt={laeuft === 'lesen'} />

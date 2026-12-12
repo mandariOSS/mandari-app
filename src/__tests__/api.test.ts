@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { ApiFehler, abrufen } from '@/api/http';
-import { serverNormalisieren, uuidAus } from '@/api/oparl';
+import { appBekannt, serverNormalisieren, uuidAus } from '@/api/oparl';
 import { idTokenLesen } from '@/auth/tokens';
 import { sitzungstitel } from '@/sync/kommune';
 
@@ -56,6 +56,25 @@ describe('Schnittstelle', () => {
 });
 
 describe('Anmeldung', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('erkennt am Token-Endpunkt, ob der Server die App kennt', async () => {
+    const f = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(antwort(401, { error: 'invalid_client' }))
+      .mockResolvedValueOnce(antwort(400, { error: 'invalid_grant' }));
+    await expect(appBekannt('https://neu.example.org/oauth/token/')).resolves.toBe(false);
+    await expect(appBekannt('https://fertig.example.org/oauth/token/')).resolves.toBe(true);
+    const anfrage = f.mock.calls[0]?.[1] as RequestInit;
+    expect(anfrage.method).toBe('POST');
+    expect(String(anfrage.body)).toContain('client_id=de.mandari.app');
+  });
+
+  it('lässt die Anmeldung ohne Netz offen', async () => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Network request failed'));
+    await expect(appBekannt('https://offline.example.org/oauth/token/')).resolves.toBe(true);
+  });
+
   it('liest Name und E-Mail aus dem ID-Token, auch mit Umlauten', () => {
     const teil = Buffer.from(JSON.stringify({ sub: 'p1', name: 'Jörg Müller', email: 'j@example.org', nonce: 'n' })).toString('base64url');
     expect(idTokenLesen(`kopf.${teil}.sig`)).toEqual({ sub: 'p1', name: 'Jörg Müller', email: 'j@example.org', nonce: 'n' });
