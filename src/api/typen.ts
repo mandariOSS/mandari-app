@@ -18,6 +18,9 @@ export type OParlListe<T> = { data: T[]; pagination?: S['OParlPagination']; link
 
 export type WorkOrganisation = S['WorkOrganisation'];
 export type WorkAufgabe = S['WorkAufgabe'];
+/** Aufgabe im Einzelnen (mandari ab 0.16, #1927); ältere Server kennen den Abruf nicht. */
+export type WorkAufgabeMitDetails = S['WorkAufgabeMitDetails'];
+export type WorkMitglied = S['WorkMitglied'];
 export type WorkAntrag = S['WorkAntrag'];
 export type WorkAntragMitInhalt = S['WorkAntragMitInhalt'];
 export type WorkFraktionssitzung = S['WorkFraktionssitzung'];
@@ -32,6 +35,7 @@ export type Befehl =
   | 'work.task.update'
   | 'work.task.change_status'
   | 'work.task.delete'
+  | 'work.task_checklist_item.toggle'
   | 'work.factionattendance.respond'
   | 'work.factionagendaitem.propose'
   | 'work.appointment.respond'

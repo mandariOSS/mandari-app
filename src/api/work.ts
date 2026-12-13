@@ -7,6 +7,7 @@ import type {
   WorkAntrag,
   WorkAntragMitInhalt,
   WorkAufgabe,
+  WorkAufgabeMitDetails,
   WorkFraktionssitzung,
   WorkFraktionssitzungMitTagesordnung,
   WorkOrganisation,
@@ -49,5 +50,9 @@ export const antraegeLesen = (o: WorkOrganisation, token: string) => alleSeiten<
 
 export const fraktionssitzungLesen = (adresse: string, token: string) =>
   jsonHolen<WorkFraktionssitzungMitTagesordnung>(adresse, { token });
+
+/** Eine Aufgabe mit Checkliste und Zuständigen; ältere Server antworten mit 404. */
+export const aufgabeLesen = (o: WorkOrganisation, id: string, token: string) =>
+  jsonHolen<WorkAufgabeMitDetails>(`${o.aufgaben.replace(/\/+$/, '')}/${id}/`, { token });
 
 export const antragLesen = (adresse: string, token: string) => jsonHolen<WorkAntragMitInhalt>(adresse, { token });

@@ -46,7 +46,7 @@ export function fehlerFolge(e: unknown): 'spaeter' | 'anmelden' | 'abgelehnt' | 
 export async function befehlEinreihen(befehleAdresse: string, art: Befehl, inhalt: object, ziel: string): Promise<void> {
   // Ein neuer Befehl ersetzt einen noch nicht gesendeten zum selben Ziel (zweimal Haken = kein Befehl)
   const alt = await alle<Auftrag>("SELECT * FROM outbox WHERE art = ? AND ziel = ? AND status != 'gesendet'", art, ziel);
-  if (alt.length && art === 'work.task.toggle_completion') {
+  if (alt.length && (art === 'work.task.toggle_completion' || art === 'work.task_checklist_item.toggle')) {
     await ausfuehren('DELETE FROM outbox WHERE id = ?', alt[0].id);
     melden('outbox');
     return;

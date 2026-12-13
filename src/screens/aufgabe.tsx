@@ -9,7 +9,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
 
-import type { WorkAufgabe, WorkOrganisation } from '@/api/typen';
+import type { WorkAufgabe, WorkAufgabeMitDetails, WorkOrganisation } from '@/api/typen';
+import { aufgabeLesen } from '@/api/work';
 import { useAbfrage } from '@/data/abfrage';
 import { useKv } from '@/data/kv';
 import {
@@ -24,17 +25,21 @@ import { Bereichsfarbe, useFensterklasse } from '@/design/theme';
 import { abstand } from '@/design/tokens';
 import { kurz, relativ, zuDatum } from '@/lib/format';
 import { useJetzt } from '@/lib/zeit';
+import { zuAntrag, zuFraktionssitzung } from '@/navigation/wege';
 import { ausgangSenden, befehlEinreihen } from '@/sync/ausgang';
-import { Beschreibung, Hinweis, Laden, Leer, Segment, StatusPunkt } from '@/ui/bausteine';
+import { Abschnitt, Beschreibung, Haken, Hinweis, Laden, Leer, Segment, StatusPunkt } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
 import { DatumWahl, Feld } from '@/ui/formular';
+import { Zeile } from '@/ui/liste';
 import { zeigeMeldung } from '@/ui/meldung';
 import { Seite, Spalte } from '@/ui/seite';
 import { T } from '@/ui/text';
 
-import { SchreibHinweis } from './work';
+import { SchreibHinweis, useNachladen } from './work';
 
 type MitOrg<T> = T & { org: string };
+/** Lokal gespeicherte Aufgabe; Einzelheiten kommen nur von Servern ab mandari 0.16 dazu. */
+type Aufgabe = WorkAufgabe & Partial<WorkAufgabeMitDetails>;
 type Stand = 'todo' | 'in_progress' | 'done';
 type Prioritaet = 'low' | 'medium' | 'high' | 'urgent';
 type Sichtbarkeit = 'private' | 'organization';
@@ -60,9 +65,15 @@ export function AufgabeInhalt({ id }: { id: string }) {
   const { rand } = useFensterklasse();
   const server = useKv('server');
   const jetzt = useJetzt();
-  const e = useAbfrage(() => workEintrag<WorkAufgabe>('aufgabe', id), ['work_item'], [id]);
+  const e = useAbfrage(() => workEintrag<Aufgabe>('aufgabe', id), ['work_item'], [id]);
   const orgs = useAbfrage(workOrganisationen, ['work_org'], []).daten ?? [];
   const senden = useAbfrage(async () => (await ausstehend(id)) ?? (await ausstehend(`aufgabe:${id}`)), ['outbox'], [id]).daten;
+  useNachladen(e.daten && !istNeu(e.daten.id) ? e.daten : null, async (x, token) => {
+    const o = (await workOrganisationen()).find((w) => w.kurzname === x.org);
+    if (!o) return;
+    const voll = await aufgabeLesen(o, x.id, token);
+    await aufgabeLokalAendern(x.id, voll);
+  });
   if (e.laedt && !e.daten) return <Laden />;
   if (!e.daten) return <Leer titel="Aufgabe nicht gefunden" text="Sie wurde gelöscht oder ist dir nicht mehr zugeordnet." />;
   const a = e.daten;
@@ -81,6 +92,15 @@ export function AufgabeInhalt({ id }: { id: string }) {
     if (!adresse || s === a.status) return;
     await aufgabeLokalAendern(a.id, { status: s, erledigt_am: s === 'done' ? new Date().toISOString() : null });
     await befehlEinreihen(adresse, 'work.task.change_status', { task: a.id, status: s }, `aufgabe:${a.id}`);
+    void ausgangSenden();
+  }
+
+  async function punktUmschalten(punkt: { id: string; erledigt: boolean }) {
+    const adresse = await befehlsAdresse();
+    if (!adresse || !a.checkliste) return;
+    const checkliste = a.checkliste.map((p) => (p.id === punkt.id ? { ...p, erledigt: !p.erledigt } : p));
+    await aufgabeLokalAendern(a.id, { checkliste });
+    await befehlEinreihen(adresse, 'work.task_checklist_item.toggle', { task_checklist_item: punkt.id }, `checkliste:${punkt.id}`);
     void ausgangSenden();
   }
 
@@ -165,7 +185,7 @@ export function AufgabeInhalt({ id }: { id: string }) {
 
           <Beschreibung
             eintraege={[
-              ['Zuständig', a.zustaendig],
+              ['Zuständig', a.zustaendige?.length ? a.zustaendige.map((z) => z.name).join(', ') : a.zustaendig],
               ['Priorität', PRIORITAET[a.prioritaet] ?? a.prioritaet],
               ['Sichtbar', SICHTBARKEIT[a.sichtbarkeit] ?? a.sichtbarkeit],
               ['Erledigt am', a.erledigt_am ? kurz(a.erledigt_am) : null],
@@ -173,6 +193,33 @@ export function AufgabeInhalt({ id }: { id: string }) {
             ]}
           />
 
+          {a.antrag || a.fraktionssitzung ? (
+            <View style={{ gap: abstand[2], alignItems: 'flex-start' }}>
+              {a.antrag ? <Button variante="still" titel="Zum Antrag" buendig onPress={() => zuAntrag(a.antrag as string)} /> : null}
+              {a.fraktionssitzung ? (
+                <Button variante="still" titel="Zur Fraktionssitzung" buendig onPress={() => zuFraktionssitzung(a.fraktionssitzung as string)} />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+
+        {a.checkliste?.length ? (
+          <Abschnitt titel={`Checkliste, ${a.checkliste.filter((p) => p.erledigt).length} von ${a.checkliste.length} erledigt`}>
+            {a.checkliste.map((p, i) => (
+              <Zeile
+                key={p.id}
+                titel={p.titel}
+                titelZeilen={3}
+                vorne={<Haken an={p.erledigt} onPress={() => void punktUmschalten(p)} beschriftung={`${p.titel} ${p.erledigt ? 'wieder öffnen' : 'abhaken'}`} />}
+                onPress={() => void punktUmschalten(p)}
+                ohneLinie={i === (a.checkliste?.length ?? 0) - 1}
+                einzug={rand}
+              />
+            ))}
+          </Abschnitt>
+        ) : null}
+
+        <View style={{ paddingHorizontal: rand, paddingTop: abstand[4], gap: abstand[4] }}>
           {!neu ? (
             <View style={{ gap: abstand[2], alignItems: 'flex-start' }}>
               <Button variante="zweit" titel="Bearbeiten" onPress={() => router.push({ pathname: '/aufgabe/bearbeiten', params: { id: a.id } })} />
@@ -181,7 +228,7 @@ export function AufgabeInhalt({ id }: { id: string }) {
                   variante="still"
                   titel="In Work öffnen"
                   buendig
-                  onPress={() => WebBrowser.openBrowserAsync(`${server}/work/${a.org}/tasks/`)}
+                  onPress={() => WebBrowser.openBrowserAsync(a.web ?? `${server}/work/${a.org}/tasks/`)}
                 />
               ) : null}
               <Button variante="gefahr" titel="Löschen" buendig onPress={loeschenFragen} />

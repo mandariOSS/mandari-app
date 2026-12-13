@@ -44,4 +44,10 @@ describe('Ausgang', () => {
     expect(mockAusgang).toHaveLength(1);
     expect(JSON.parse(mockAusgang[0].body)).toEqual({ task: 'a1', status: 'done' });
   });
+
+  it('hebt zweimal Abhaken desselben Checklistenpunkts auf, statt beides zu senden', async () => {
+    await befehlEinreihen('https://x/befehle', 'work.task_checklist_item.toggle', { task_checklist_item: 'p1' }, 'checkliste:p1');
+    await befehlEinreihen('https://x/befehle', 'work.task_checklist_item.toggle', { task_checklist_item: 'p1' }, 'checkliste:p1');
+    expect(mockAusgang).toHaveLength(0);
+  });
 });

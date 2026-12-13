@@ -155,6 +155,8 @@ export function FraktionssitzungInhalt({ id }: { id: string }) {
   if (!e.daten) return <Leer titel="Fraktionssitzung nicht gefunden" />;
   const s = e.daten;
   const beginn = zuDatum(s.beginn);
+  // Eigene Antwort vom Server (mandari ab 0.16), bis man selbst etwas wählt
+  const gewaehlt = antwort ?? s.meine_antwort ?? null;
   async function antworten(st: 'confirmed' | 'tentative' | 'declined') {
     const adresse = await befehle(s.org);
     if (!adresse) return;
@@ -184,7 +186,7 @@ export function FraktionssitzungInhalt({ id }: { id: string }) {
           {!s.abgesagt && beginn && beginn.getTime() > jetzt ? (
             <View style={{ gap: abstand[2] }}>
               <T rolle="meta" farbe="sekundaer">
-                Deine Teilnahme{antwort ? `: ${TEILNAHME[antwort]}` : ''}
+                Deine Teilnahme{gewaehlt ? `: ${TEILNAHME[gewaehlt] ?? gewaehlt}` : ''}
                 {status ? (status.status === 'wartet-anmeldung' ? ' (wartet auf Bestätigung)' : status.status === 'abgelehnt' ? ` (nicht übernommen: ${status.last_error ?? ''})` : ' (wird gesendet)') : ''}
               </T>
               <Segment
@@ -194,7 +196,7 @@ export function FraktionssitzungInhalt({ id }: { id: string }) {
                   { wert: 'tentative', titel: 'Vielleicht' },
                   { wert: 'declined', titel: 'Absagen' },
                 ]}
-                wert={(antwort ?? '') as 'confirmed'}
+                wert={(gewaehlt ?? '') as 'confirmed'}
                 onChange={antworten}
               />
             </View>
@@ -391,8 +393,8 @@ export function AntragInhalt({ id }: { id: string }) {
   );
 }
 
-/** Lädt Einzelheiten online nach, wenn sie lokal noch fehlen (Tagesordnung, Antragstext). */
-function useNachladen<T>(eintrag: T | null | undefined, laden: (e: T, token: string) => Promise<void>) {
+/** Lädt Einzelheiten einmal je Ansicht online nach (Tagesordnung, Antragstext, Checkliste); offline bleibt der lokale Stand. */
+export function useNachladen<T>(eintrag: T | null | undefined, laden: (e: T, token: string) => Promise<void>) {
   const angemeldet = useAnmeldung().lesen;
   const versucht = useRef(false);
   useEffect(() => {

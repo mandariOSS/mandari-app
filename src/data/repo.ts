@@ -6,6 +6,7 @@ import type {
   OParlPaper,
   WorkAntrag,
   WorkAufgabe,
+  WorkAufgabeMitDetails,
   WorkFraktionssitzung,
   WorkFraktionssitzungMitTagesordnung,
   WorkOrganisation,
@@ -405,7 +406,7 @@ export async function aufgabeLokalSetzen(id: string, erledigt: boolean): Promise
 }
 
 /** Felder einer Aufgabe lokal ändern, bis der Befehl gesendet und der nächste Abgleich da ist */
-export async function aufgabeLokalAendern(id: string, felder: Partial<WorkAufgabe>): Promise<void> {
+export async function aufgabeLokalAendern(id: string, felder: Partial<WorkAufgabeMitDetails>): Promise<void> {
   const z = await eins<{ json: string }>("SELECT json FROM work_item WHERE art = 'aufgabe' AND id = ?", id);
   if (!z) return;
   const a = { ...(JSON.parse(z.json) as WorkAufgabe), ...felder };

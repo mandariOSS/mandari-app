@@ -38,6 +38,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandari/v1/work/{mandant}/befehle/work.absence.create/v1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abwesenheit eintragen
+         * @description Trägt eine Abwesenheit der handelnden Person ein, auf Wunsch mit Stellvertretung (ein aktives Mitglied, kein Gastzugang), Absage der Fraktionssitzungen im Zeitraum und Benachrichtigung der Stellvertretung. Von und bis sind nötig. Die Quittung nennt die Kennung der Abwesenheit. Recht in der Organisation: Start ansehen; der Befehl ändert nur Eigenes der handelnden Person. Fachliche Hindernisse kommen als 422 unzulaessig mit dem Satz, den die Oberfläche zeigt. Handler: apps.work.
+         *
+         *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
+         */
+        post: operations["befehl_work_absence_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandari/v1/work/{mandant}/befehle/work.agenda_private_note.save/v1": {
         parameters: {
             query?: never;
@@ -82,6 +104,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandari/v1/work/{mandant}/befehle/work.factionagendaitem.propose/v1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TOP vorschlagen
+         * @description Schlägt einen TOP zur Genehmigung vor, nur vor Sitzungsbeginn (409). Recht „Tagesordnungspunkte vorschlagen“ oder „direkt erstellen“. Nichtöffentliche TOPs nur für Vereidigte (403). Handler: apps.work.
+         *
+         *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
+         */
+        post: operations["befehl_work_factionagendaitem_propose_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandari/v1/work/{mandant}/befehle/work.factionattendance.respond/v1": {
         parameters: {
             query?: never;
@@ -104,6 +148,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandari/v1/work/{mandant}/befehle/work.task.change_status/v1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Status einer Aufgabe ändern
+         * @description Wechselt die Spalte einer Aufgabe ohne neue Position und ohne Eintrag im Verlauf. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Handler: apps.work.
+         *
+         *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
+         */
+        post: operations["befehl_work_task_change_status_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandari/v1/work/{mandant}/befehle/work.task.create/v1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aufgabe anlegen
+         * @description Legt eine Aufgabe an, am Ende ihrer Spalte. Zuständige werden benachrichtigt. Recht in der Organisation: Aufgaben erstellen. Die Quittung nennt die Kennung der Aufgabe. Geprüft wird wie im Formular der Seite; Fehler kommen als 422 mit einem Satz je Feld (Pflichtangaben, Zeitraum, Auswahl). Handler: apps.work.
+         *
+         *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
+         */
+        post: operations["befehl_work_task_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandari/v1/work/{mandant}/befehle/work.task.delete/v1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aufgabe löschen
+         * @description Löscht eine Aufgabe mit Checkliste, Anhängen und Verlauf. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Handler: apps.work.
+         *
+         *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
+         */
+        post: operations["befehl_work_task_delete_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandari/v1/work/{mandant}/befehle/work.task.toggle_completion/v1": {
         parameters: {
             query?: never;
@@ -120,6 +230,50 @@ export interface paths {
          *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
          */
         post: operations["befehl_work_task_toggle_completion_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandari/v1/work/{mandant}/befehle/work.task.update/v1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aufgabe ändern
+         * @description Ändert eine Aufgabe wie das Panel; nur die genannten Felder ändern sich. Änderungen stehen im Verlauf der Aufgabe, neue Zuständige werden benachrichtigt. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Die Quittung nennt unter additional_assignees die gespeicherten weiteren Zuständigen, wenn der Inhalt sie nennt. Geprüft wird wie im Formular der Seite; Fehler kommen als 422 mit einem Satz je Feld (Pflichtangaben, Zeitraum, Auswahl). Handler: apps.work.
+         *
+         *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
+         */
+        post: operations["befehl_work_task_update_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandari/v1/work/{mandant}/befehle/work.task_checklist_item.toggle/v1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Punkt der Checkliste abhaken
+         * @description Hakt einen Punkt ab oder öffnet ihn wieder, je nach jetzigem Stand. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Handler: apps.work.
+         *
+         *     Rechte und Mandant prüft der Eigentümer (apps.work) wie in der Oberfläche. Anmeldung: Access-Token im Namen einer Person mit einem der Scopes work:schreiben; die eigene Oberfläche nutzt die Browser-Sitzung mit CSRF-Token (Header X-CSRFToken).
+         */
+        post: operations["befehl_work_task_checklist_item_toggle_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -177,6 +331,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandari/v1/work/{organisation}/aufgaben/{aufgabe}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eine Aufgabe mit Checkliste und Zuständigen */
+        get: operations["apps_work_abfragen_aufgabe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandari/v1/work/{organisation}/fraktionssitzungen/": {
         parameters: {
             query?: never;
@@ -203,6 +374,23 @@ export interface paths {
         };
         /** Eine Fraktionssitzung mit Tagesordnung */
         get: operations["apps_work_abfragen_fraktionssitzung"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandari/v1/work/{organisation}/mitglieder/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mitglieder einer Organisation */
+        get: operations["apps_work_abfragen_mitglieder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -566,6 +754,11 @@ export interface components {
              * @description Adresse der Termine dieser Organisation
              */
             termine: string;
+            /**
+             * Mitglieder
+             * @description Adresse der Mitglieder dieser Organisation
+             */
+            mitglieder: string;
         };
         /** WorkRolle */
         WorkRolle: {
@@ -576,25 +769,49 @@ export interface components {
             name: string;
         };
         /**
-         * Private Notiz zu einem TOP speichern
-         * @description Speichert die Notiz der Person zu einem TOP; nur sie sieht die Notiz. Eine Notiz mit Text legt die Vorbereitung der Sitzung an. Recht in der Organisation: Sitzungen vorbereiten. Der TOP muss zu einer Sitzung einer Körperschaft der Organisation gehören (sonst 404). Die Quittung nennt die Kennung der Notiz. Handler: apps.work.
+         * Abwesenheit eintragen
+         * @description Trägt eine Abwesenheit der handelnden Person ein, auf Wunsch mit Stellvertretung (ein aktives Mitglied, kein Gastzugang), Absage der Fraktionssitzungen im Zeitraum und Benachrichtigung der Stellvertretung. Von und bis sind nötig. Die Quittung nennt die Kennung der Abwesenheit. Recht in der Organisation: Start ansehen; der Befehl ändert nur Eigenes der handelnden Person. Fachliche Hindernisse kommen als 422 unzulaessig mit dem Satz, den die Oberfläche zeigt. Handler: apps.work.
          * @example {
-         *       "agenda_item": "9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d",
-         *       "content": "Nachfragen zum Budget."
+         *       "start_date": "2026-12-21",
+         *       "end_date": "2027-01-06",
+         *       "deputy": "5b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e",
+         *       "notify_deputy": true
          *     }
          */
-        "befehl.work.agenda_private_note.save.v1": {
+        "befehl.work.absence.create.v1": {
             /**
-             * TOP
+             * Von
+             * Format: date
+             * @description Erster Tag der Abwesenheit.
+             */
+            start_date?: string;
+            /**
+             * Bis
+             * Format: date
+             * @description Letzter Tag der Abwesenheit.
+             */
+            end_date?: string;
+            /**
+             * Grund
+             * @description Grund der Abwesenheit.
+             */
+            reason?: string;
+            /**
+             * Stellvertretung
              * Format: uuid
-             * @description Kennung des Tagesordnungspunkts im RIS.
+             * @description Kennung der Mitgliedschaft, die vertritt.
              */
-            agenda_item: string;
+            deputy?: string;
             /**
-             * Notiz
-             * @description Text der Notiz.
+             * Sitzungen absagen
+             * @description Fraktionssitzungen im Zeitraum als entschuldigt eintragen.
              */
-            content: string;
+            auto_decline_meetings?: boolean;
+            /**
+             * Stellvertretung benachrichtigen
+             * @description Die Stellvertretung erhält eine Benachrichtigung.
+             */
+            notify_deputy?: boolean;
         };
         /**
          * Quittung
@@ -639,6 +856,27 @@ export interface components {
             errors?: Record<string, never>[];
         };
         /**
+         * Private Notiz zu einem TOP speichern
+         * @description Speichert die Notiz der Person zu einem TOP; nur sie sieht die Notiz. Eine Notiz mit Text legt die Vorbereitung der Sitzung an. Recht in der Organisation: Sitzungen vorbereiten. Der TOP muss zu einer Sitzung einer Körperschaft der Organisation gehören (sonst 404). Die Quittung nennt die Kennung der Notiz. Handler: apps.work.
+         * @example {
+         *       "agenda_item": "9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d",
+         *       "content": "Nachfragen zum Budget."
+         *     }
+         */
+        "befehl.work.agenda_private_note.save.v1": {
+            /**
+             * TOP
+             * Format: uuid
+             * @description Kennung des Tagesordnungspunkts im RIS.
+             */
+            agenda_item: string;
+            /**
+             * Notiz
+             * @description Text der Notiz.
+             */
+            content: string;
+        };
+        /**
          * Auf eine Einladung antworten
          * @description Zusage, vielleicht oder Absage auf die eigene Einladung zu einem Termin; ohne Einladung 422 unzulaessig. Recht in der Organisation: Öffentliche Sitzungen anzeigen. Handler: apps.work.
          * @example {
@@ -659,6 +897,39 @@ export interface components {
              * @enum {string}
              */
             response: "zugesagt" | "vielleicht" | "abgesagt";
+        };
+        /**
+         * TOP vorschlagen
+         * @description Schlägt einen TOP zur Genehmigung vor, nur vor Sitzungsbeginn (409). Recht „Tagesordnungspunkte vorschlagen“ oder „direkt erstellen“. Nichtöffentliche TOPs nur für Vereidigte (403). Handler: apps.work.
+         * @example {
+         *       "meeting": "3f0c8a52-6b1d-4e2a-9c7f-1d2e3f4a5b6c",
+         *       "title": "Radverkehr",
+         *       "description": "Antrag der AG Mobilität"
+         *     }
+         */
+        "befehl.work.factionagendaitem.propose.v1": {
+            /**
+             * Sitzung
+             * Format: uuid
+             * @description Kennung der Fraktionssitzung.
+             */
+            meeting: string;
+            /**
+             * Titel
+             * @description Titel des Vorschlags.
+             */
+            title: string;
+            /**
+             * Begründung
+             * @description Begründung des Vorschlags, neu höchstens 1.000 Zeichen.
+             */
+            description?: string;
+            /**
+             * Teil der Tagesordnung
+             * @description public (öffentlich) oder internal (nichtöffentlich).
+             * @enum {string}
+             */
+            visibility?: "public" | "internal";
         };
         /**
          * Zur Fraktionssitzung zu- oder absagen
@@ -687,6 +958,115 @@ export interface components {
              * @description Optionale Nachricht, etwa der Grund einer Absage.
              */
             response_message?: string;
+        };
+        /**
+         * Status einer Aufgabe ändern
+         * @description Wechselt die Spalte einer Aufgabe ohne neue Position und ohne Eintrag im Verlauf. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Handler: apps.work.
+         * @example {
+         *       "task": "3f0c8a52-6b1d-4e2a-9c7f-1d2e3f4a5b6c",
+         *       "status": "done"
+         *     }
+         */
+        "befehl.work.task.change_status.v1": {
+            /**
+             * Aufgabe
+             * Format: uuid
+             * @description Kennung der Aufgabe.
+             */
+            task: string;
+            /**
+             * Status
+             * @description Neue Spalte.
+             * @enum {string}
+             */
+            status: "todo" | "in_progress" | "done";
+        };
+        /**
+         * Aufgabe anlegen
+         * @description Legt eine Aufgabe an, am Ende ihrer Spalte. Zuständige werden benachrichtigt. Recht in der Organisation: Aufgaben erstellen. Die Quittung nennt die Kennung der Aufgabe. Geprüft wird wie im Formular der Seite; Fehler kommen als 422 mit einem Satz je Feld (Pflichtangaben, Zeitraum, Auswahl). Handler: apps.work.
+         * @example {
+         *       "title": "Haushaltsrede vorbereiten",
+         *       "priority": "high",
+         *       "due_date": "2026-12-10",
+         *       "visibility": "organization"
+         *     }
+         * @example {
+         *       "title": "Rückfrage an die Verwaltung",
+         *       "status": "in_progress"
+         *     }
+         */
+        "befehl.work.task.create.v1": {
+            /**
+             * Titel
+             * @description Titel der Aufgabe; Pflichtangabe.
+             */
+            title: string;
+            /**
+             * Beschreibung
+             * @description Beschreibung der Aufgabe.
+             */
+            description?: string;
+            /**
+             * Status
+             * @description Spalte auf dem Board; ohne Angabe zu erledigen.
+             * @enum {string}
+             */
+            status?: "todo" | "in_progress" | "done";
+            /**
+             * Priorität
+             * @description Priorität; ohne Angabe mittel.
+             * @enum {string}
+             */
+            priority?: "urgent" | "high" | "medium" | "low";
+            /**
+             * Fällig am
+             * Format: date
+             * @description Fälligkeit; null ohne Fälligkeit.
+             */
+            due_date?: string | null;
+            /**
+             * Zuständig
+             * Format: uuid
+             * @description Mitgliedschaft der zuständigen Person; ohne Angabe die anlegende Person.
+             */
+            assigned_to?: string | null;
+            /**
+             * Sichtbarkeit
+             * @description Privat, geteilt oder für die Organisation; ohne Angabe privat.
+             * @enum {string}
+             */
+            visibility?: "private" | "shared" | "organization";
+            /**
+             * Weitere Zuständige
+             * @description Mitgliedschaften weiterer Zuständiger neben der zuständigen Person; jede wird benachrichtigt.
+             */
+            additional_assignees?: string[];
+            /**
+             * Schlagwörter
+             * @description Freie Schlagwörter der Aufgabe.
+             */
+            tags?: string[];
+            /**
+             * Dokument
+             * Format: uuid
+             * @description Dokument, zu dem die Aufgabe gehört; nur ein Dokument, das die Person sieht, sonst ohne.
+             */
+            related_motion?: string;
+        };
+        /**
+         * Aufgabe löschen
+         * @description Löscht eine Aufgabe mit Checkliste, Anhängen und Verlauf. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Handler: apps.work.
+         * @example {
+         *       "task": "3f0c8a52-6b1d-4e2a-9c7f-1d2e3f4a5b6c"
+         *     }
+         */
+        "befehl.work.task.delete.v1": {
+            /**
+             * Aufgabe
+             * Format: uuid
+             * @description Kennung der Aufgabe.
+             */
+            task: string;
         };
         /**
          * Aufgabe erledigen oder wieder öffnen
@@ -718,6 +1098,92 @@ export interface components {
              * @description Eintrag im Verlauf und Benachrichtigung bei Erledigung; ohne Angabe ja. Das Abhaken in der Sitzungsvorbereitung sendet nein.
              */
             record_activity?: boolean;
+        };
+        /**
+         * Aufgabe ändern
+         * @description Ändert eine Aufgabe wie das Panel; nur die genannten Felder ändern sich. Änderungen stehen im Verlauf der Aufgabe, neue Zuständige werden benachrichtigt. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Die Quittung nennt unter additional_assignees die gespeicherten weiteren Zuständigen, wenn der Inhalt sie nennt. Geprüft wird wie im Formular der Seite; Fehler kommen als 422 mit einem Satz je Feld (Pflichtangaben, Zeitraum, Auswahl). Handler: apps.work.
+         * @example {
+         *       "task": "3f0c8a52-6b1d-4e2a-9c7f-1d2e3f4a5b6c",
+         *       "title": "Haushaltsrede vorbereiten",
+         *       "due_date": null
+         *     }
+         * @example {
+         *       "task": "3f0c8a52-6b1d-4e2a-9c7f-1d2e3f4a5b6c",
+         *       "priority": "urgent"
+         *     }
+         */
+        "befehl.work.task.update.v1": {
+            /**
+             * Aufgabe
+             * Format: uuid
+             * @description Kennung der Aufgabe.
+             */
+            task: string;
+            /**
+             * Titel
+             * @description Titel der Aufgabe; Pflichtangabe.
+             */
+            title?: string;
+            /**
+             * Beschreibung
+             * @description Beschreibung der Aufgabe.
+             */
+            description?: string;
+            /**
+             * Status
+             * @description Spalte auf dem Board.
+             * @enum {string}
+             */
+            status?: "todo" | "in_progress" | "done";
+            /**
+             * Priorität
+             * @description Priorität.
+             * @enum {string}
+             */
+            priority?: "urgent" | "high" | "medium" | "low";
+            /**
+             * Fällig am
+             * Format: date
+             * @description Fälligkeit; null ohne Fälligkeit.
+             */
+            due_date?: string | null;
+            /**
+             * Zuständig
+             * Format: uuid
+             * @description Mitgliedschaft der zuständigen Person; null ohne Zuständige.
+             */
+            assigned_to?: string | null;
+            /**
+             * Sichtbarkeit
+             * @description Privat, geteilt oder für die Organisation.
+             * @enum {string}
+             */
+            visibility?: "private" | "shared" | "organization";
+            /**
+             * Weitere Zuständige
+             * @description Mitgliedschaften weiterer Zuständiger neben der zuständigen Person; jede wird benachrichtigt. Ohne Angabe bleiben sie, wie sie sind.
+             */
+            additional_assignees?: string[];
+            /**
+             * Bekannte weitere Zuständige
+             * @description Weitere Zuständige, wie das Panel sie zuletzt kannte. Mit dieser Angabe gilt nur der Unterschied: Wer inzwischen von anderen ergänzt wurde, bleibt.
+             */
+            additional_assignees_known?: string[];
+        };
+        /**
+         * Punkt der Checkliste abhaken
+         * @description Hakt einen Punkt ab oder öffnet ihn wieder, je nach jetzigem Stand. Recht in der Organisation: Aufgaben anzeigen, dazu das Bearbeitungsrecht an der Aufgabe (erstellt, zuständig oder alle Aufgaben verwalten bei Aufgaben, die die Person sieht); eine Aufgabe, die die Person nicht sieht, ist 404. Handler: apps.work.
+         * @example {
+         *       "task_checklist_item": "3f0c8a52-6b1d-4e2a-9c7f-1d2e3f4a5b6c"
+         *     }
+         */
+        "befehl.work.task_checklist_item.toggle.v1": {
+            /**
+             * Punkt
+             * Format: uuid
+             * @description Kennung des Punkts der Checkliste.
+             */
+            task_checklist_item: string;
         };
         /** WorkAntraege */
         WorkAntraege: {
@@ -935,6 +1401,104 @@ export interface components {
              */
             geaendert_am: string;
         };
+        /** WorkAufgabeMitDetails */
+        WorkAufgabeMitDetails: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Titel */
+            titel: string;
+            /** Beschreibung */
+            beschreibung: string;
+            /**
+             * Status
+             * @description todo, in_progress oder done
+             */
+            status: string;
+            /**
+             * Prioritaet
+             * @description urgent, high, medium oder low
+             */
+            prioritaet: string;
+            /** Erledigt */
+            erledigt: boolean;
+            /** Erledigt Am */
+            erledigt_am: string | null;
+            /** Faellig Am */
+            faellig_am: string | null;
+            /**
+             * Sichtbarkeit
+             * @description private, shared oder organization
+             */
+            sichtbarkeit: string;
+            /**
+             * Zustaendig
+             * @description Name der zuständigen Person
+             */
+            zustaendig: string | null;
+            /**
+             * Meine
+             * @description Die Person hat sie angelegt, ist zuständig oder hat sie geteilt bekommen
+             */
+            meine: boolean;
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+            /**
+             * Zustaendige
+             * @description Zuständige Person zuerst, dann die weiteren Zuständigen
+             */
+            zustaendige: components["schemas"]["WorkZustaendige"][];
+            /** Checkliste */
+            checkliste: components["schemas"]["WorkChecklistenpunkt"][];
+            /**
+             * Antrag
+             * @description Bezogenes Dokument, nur wenn die Person es sehen darf
+             */
+            antrag: string | null;
+            /**
+             * Fraktionssitzung
+             * @description Bezogene Fraktionssitzung, nur wenn die Person sie sehen darf
+             */
+            fraktionssitzung: string | null;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Web
+             * @description Aufgabenseite der Organisation in Work
+             */
+            web: string;
+        };
+        /** WorkZustaendige */
+        WorkZustaendige: {
+            /**
+             * Mitgliedschaft
+             * Format: uuid
+             * @description Kennung der Mitgliedschaft wie in …/mitglieder/ und in den Befehlen
+             */
+            mitgliedschaft: string;
+            /** Name */
+            name: string;
+        };
+        /** WorkChecklistenpunkt */
+        WorkChecklistenpunkt: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Titel */
+            titel: string;
+            /** Erledigt */
+            erledigt: boolean;
+        };
         /** WorkFraktionssitzungen */
         WorkFraktionssitzungen: {
             /** Data */
@@ -987,6 +1551,11 @@ export interface components {
             absagegrund: string;
             /** Protokoll Genehmigt */
             protokoll_genehmigt: boolean;
+            /**
+             * Meine Antwort
+             * @description Antwort der Person auf die Einladung (invited, confirmed, tentative, declined, nach der Sitzung auch present, absent oder excused), ohne Einladung leer
+             */
+            meine_antwort: string | null;
         };
         /** WorkFraktionssitzungMitTagesordnung */
         WorkFraktionssitzungMitTagesordnung: {
@@ -1034,6 +1603,11 @@ export interface components {
             absagegrund: string;
             /** Protokoll Genehmigt */
             protokoll_genehmigt: boolean;
+            /**
+             * Meine Antwort
+             * @description Antwort der Person auf die Einladung (invited, confirmed, tentative, declined, nach der Sitzung auch present, absent oder excused), ohne Einladung leer
+             */
+            meine_antwort: string | null;
             /** Beschreibung */
             beschreibung: string;
             /**
@@ -1079,6 +1653,30 @@ export interface components {
             titel: string;
             /** Beschreibung */
             beschreibung: string;
+        };
+        /** WorkMitglieder */
+        WorkMitglieder: {
+            /** Data */
+            data: components["schemas"]["WorkMitglied"][];
+            meta: components["schemas"]["WorkSeite"];
+        };
+        /** WorkMitglied */
+        WorkMitglied: {
+            /**
+             * Mitgliedschaft
+             * Format: uuid
+             * @description Kennung der Mitgliedschaft (für assigned_to, deputy und ähnliche Felder)
+             */
+            mitgliedschaft: string;
+            /** Name */
+            name: string;
+            /** Rollen */
+            rollen: components["schemas"]["WorkRolle"][];
+            /**
+             * Ich
+             * @description Die angemeldete Person selbst
+             */
+            ich: boolean;
         };
         /** WorkTermine */
         WorkTermine: {
@@ -1932,6 +2530,41 @@ export interface operations {
             };
         };
     };
+    befehl_work_absence_create_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Pflicht. Dieselbe Anfrage mit demselben Schlüssel wirkt nur einmal und erhält dieselbe Quittung; derselbe Schlüssel mit anderem Inhalt ergibt 422. 1 bis 255 sichtbare ASCII-Zeichen, auch in Anführungszeichen. */
+                "Idempotency-Key": components["parameters"]["befehl.idempotency-key"];
+                /** @description Kennung des Vorgangs (UUID); sie steht im Protokoll und in den Ereignissen des Befehls. */
+                "X-Correlation-ID"?: components["parameters"]["befehl.correlation-id"];
+            };
+            path: {
+                /** @description Kurzname der Organisation, wie in /work/<kurzname>/ */
+                mandant: components["parameters"]["befehl.mandant.work"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["befehl.work.absence.create.v1"];
+            };
+        };
+        responses: {
+            201: components["responses"]["befehl.quittung"];
+            400: components["responses"]["befehl.fehler.400"];
+            401: components["responses"]["befehl.fehler.401"];
+            403: components["responses"]["befehl.fehler.403"];
+            404: components["responses"]["befehl.fehler.404"];
+            405: components["responses"]["befehl.fehler.405"];
+            409: components["responses"]["befehl.fehler.409"];
+            413: components["responses"]["befehl.fehler.413"];
+            415: components["responses"]["befehl.fehler.415"];
+            422: components["responses"]["befehl.fehler.422"];
+            429: components["responses"]["befehl.fehler.429"];
+            500: components["responses"]["befehl.fehler.500"];
+        };
+    };
     befehl_work_agenda_private_note_save_v1: {
         parameters: {
             query?: never;
@@ -2002,6 +2635,41 @@ export interface operations {
             500: components["responses"]["befehl.fehler.500"];
         };
     };
+    befehl_work_factionagendaitem_propose_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Pflicht. Dieselbe Anfrage mit demselben Schlüssel wirkt nur einmal und erhält dieselbe Quittung; derselbe Schlüssel mit anderem Inhalt ergibt 422. 1 bis 255 sichtbare ASCII-Zeichen, auch in Anführungszeichen. */
+                "Idempotency-Key": components["parameters"]["befehl.idempotency-key"];
+                /** @description Kennung des Vorgangs (UUID); sie steht im Protokoll und in den Ereignissen des Befehls. */
+                "X-Correlation-ID"?: components["parameters"]["befehl.correlation-id"];
+            };
+            path: {
+                /** @description Kurzname der Organisation, wie in /work/<kurzname>/ */
+                mandant: components["parameters"]["befehl.mandant.work"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["befehl.work.factionagendaitem.propose.v1"];
+            };
+        };
+        responses: {
+            201: components["responses"]["befehl.quittung"];
+            400: components["responses"]["befehl.fehler.400"];
+            401: components["responses"]["befehl.fehler.401"];
+            403: components["responses"]["befehl.fehler.403"];
+            404: components["responses"]["befehl.fehler.404"];
+            405: components["responses"]["befehl.fehler.405"];
+            409: components["responses"]["befehl.fehler.409"];
+            413: components["responses"]["befehl.fehler.413"];
+            415: components["responses"]["befehl.fehler.415"];
+            422: components["responses"]["befehl.fehler.422"];
+            429: components["responses"]["befehl.fehler.429"];
+            500: components["responses"]["befehl.fehler.500"];
+        };
+    };
     befehl_work_factionattendance_respond_v1: {
         parameters: {
             query?: never;
@@ -2037,6 +2705,111 @@ export interface operations {
             500: components["responses"]["befehl.fehler.500"];
         };
     };
+    befehl_work_task_change_status_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Pflicht. Dieselbe Anfrage mit demselben Schlüssel wirkt nur einmal und erhält dieselbe Quittung; derselbe Schlüssel mit anderem Inhalt ergibt 422. 1 bis 255 sichtbare ASCII-Zeichen, auch in Anführungszeichen. */
+                "Idempotency-Key": components["parameters"]["befehl.idempotency-key"];
+                /** @description Kennung des Vorgangs (UUID); sie steht im Protokoll und in den Ereignissen des Befehls. */
+                "X-Correlation-ID"?: components["parameters"]["befehl.correlation-id"];
+            };
+            path: {
+                /** @description Kurzname der Organisation, wie in /work/<kurzname>/ */
+                mandant: components["parameters"]["befehl.mandant.work"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["befehl.work.task.change_status.v1"];
+            };
+        };
+        responses: {
+            201: components["responses"]["befehl.quittung"];
+            400: components["responses"]["befehl.fehler.400"];
+            401: components["responses"]["befehl.fehler.401"];
+            403: components["responses"]["befehl.fehler.403"];
+            404: components["responses"]["befehl.fehler.404"];
+            405: components["responses"]["befehl.fehler.405"];
+            409: components["responses"]["befehl.fehler.409"];
+            413: components["responses"]["befehl.fehler.413"];
+            415: components["responses"]["befehl.fehler.415"];
+            422: components["responses"]["befehl.fehler.422"];
+            429: components["responses"]["befehl.fehler.429"];
+            500: components["responses"]["befehl.fehler.500"];
+        };
+    };
+    befehl_work_task_create_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Pflicht. Dieselbe Anfrage mit demselben Schlüssel wirkt nur einmal und erhält dieselbe Quittung; derselbe Schlüssel mit anderem Inhalt ergibt 422. 1 bis 255 sichtbare ASCII-Zeichen, auch in Anführungszeichen. */
+                "Idempotency-Key": components["parameters"]["befehl.idempotency-key"];
+                /** @description Kennung des Vorgangs (UUID); sie steht im Protokoll und in den Ereignissen des Befehls. */
+                "X-Correlation-ID"?: components["parameters"]["befehl.correlation-id"];
+            };
+            path: {
+                /** @description Kurzname der Organisation, wie in /work/<kurzname>/ */
+                mandant: components["parameters"]["befehl.mandant.work"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["befehl.work.task.create.v1"];
+            };
+        };
+        responses: {
+            201: components["responses"]["befehl.quittung"];
+            400: components["responses"]["befehl.fehler.400"];
+            401: components["responses"]["befehl.fehler.401"];
+            403: components["responses"]["befehl.fehler.403"];
+            404: components["responses"]["befehl.fehler.404"];
+            405: components["responses"]["befehl.fehler.405"];
+            409: components["responses"]["befehl.fehler.409"];
+            413: components["responses"]["befehl.fehler.413"];
+            415: components["responses"]["befehl.fehler.415"];
+            422: components["responses"]["befehl.fehler.422"];
+            429: components["responses"]["befehl.fehler.429"];
+            500: components["responses"]["befehl.fehler.500"];
+        };
+    };
+    befehl_work_task_delete_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Pflicht. Dieselbe Anfrage mit demselben Schlüssel wirkt nur einmal und erhält dieselbe Quittung; derselbe Schlüssel mit anderem Inhalt ergibt 422. 1 bis 255 sichtbare ASCII-Zeichen, auch in Anführungszeichen. */
+                "Idempotency-Key": components["parameters"]["befehl.idempotency-key"];
+                /** @description Kennung des Vorgangs (UUID); sie steht im Protokoll und in den Ereignissen des Befehls. */
+                "X-Correlation-ID"?: components["parameters"]["befehl.correlation-id"];
+            };
+            path: {
+                /** @description Kurzname der Organisation, wie in /work/<kurzname>/ */
+                mandant: components["parameters"]["befehl.mandant.work"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["befehl.work.task.delete.v1"];
+            };
+        };
+        responses: {
+            201: components["responses"]["befehl.quittung"];
+            400: components["responses"]["befehl.fehler.400"];
+            401: components["responses"]["befehl.fehler.401"];
+            403: components["responses"]["befehl.fehler.403"];
+            404: components["responses"]["befehl.fehler.404"];
+            405: components["responses"]["befehl.fehler.405"];
+            409: components["responses"]["befehl.fehler.409"];
+            413: components["responses"]["befehl.fehler.413"];
+            415: components["responses"]["befehl.fehler.415"];
+            422: components["responses"]["befehl.fehler.422"];
+            429: components["responses"]["befehl.fehler.429"];
+            500: components["responses"]["befehl.fehler.500"];
+        };
+    };
     befehl_work_task_toggle_completion_v1: {
         parameters: {
             query?: never;
@@ -2055,6 +2828,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["befehl.work.task.toggle_completion.v1"];
+            };
+        };
+        responses: {
+            201: components["responses"]["befehl.quittung"];
+            400: components["responses"]["befehl.fehler.400"];
+            401: components["responses"]["befehl.fehler.401"];
+            403: components["responses"]["befehl.fehler.403"];
+            404: components["responses"]["befehl.fehler.404"];
+            405: components["responses"]["befehl.fehler.405"];
+            409: components["responses"]["befehl.fehler.409"];
+            413: components["responses"]["befehl.fehler.413"];
+            415: components["responses"]["befehl.fehler.415"];
+            422: components["responses"]["befehl.fehler.422"];
+            429: components["responses"]["befehl.fehler.429"];
+            500: components["responses"]["befehl.fehler.500"];
+        };
+    };
+    befehl_work_task_update_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Pflicht. Dieselbe Anfrage mit demselben Schlüssel wirkt nur einmal und erhält dieselbe Quittung; derselbe Schlüssel mit anderem Inhalt ergibt 422. 1 bis 255 sichtbare ASCII-Zeichen, auch in Anführungszeichen. */
+                "Idempotency-Key": components["parameters"]["befehl.idempotency-key"];
+                /** @description Kennung des Vorgangs (UUID); sie steht im Protokoll und in den Ereignissen des Befehls. */
+                "X-Correlation-ID"?: components["parameters"]["befehl.correlation-id"];
+            };
+            path: {
+                /** @description Kurzname der Organisation, wie in /work/<kurzname>/ */
+                mandant: components["parameters"]["befehl.mandant.work"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["befehl.work.task.update.v1"];
+            };
+        };
+        responses: {
+            201: components["responses"]["befehl.quittung"];
+            400: components["responses"]["befehl.fehler.400"];
+            401: components["responses"]["befehl.fehler.401"];
+            403: components["responses"]["befehl.fehler.403"];
+            404: components["responses"]["befehl.fehler.404"];
+            405: components["responses"]["befehl.fehler.405"];
+            409: components["responses"]["befehl.fehler.409"];
+            413: components["responses"]["befehl.fehler.413"];
+            415: components["responses"]["befehl.fehler.415"];
+            422: components["responses"]["befehl.fehler.422"];
+            429: components["responses"]["befehl.fehler.429"];
+            500: components["responses"]["befehl.fehler.500"];
+        };
+    };
+    befehl_work_task_checklist_item_toggle_v1: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Pflicht. Dieselbe Anfrage mit demselben Schlüssel wirkt nur einmal und erhält dieselbe Quittung; derselbe Schlüssel mit anderem Inhalt ergibt 422. 1 bis 255 sichtbare ASCII-Zeichen, auch in Anführungszeichen. */
+                "Idempotency-Key": components["parameters"]["befehl.idempotency-key"];
+                /** @description Kennung des Vorgangs (UUID); sie steht im Protokoll und in den Ereignissen des Befehls. */
+                "X-Correlation-ID"?: components["parameters"]["befehl.correlation-id"];
+            };
+            path: {
+                /** @description Kurzname der Organisation, wie in /work/<kurzname>/ */
+                mandant: components["parameters"]["befehl.mandant.work"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["befehl.work.task_checklist_item.toggle.v1"];
             };
         };
         responses: {
@@ -2153,6 +2996,29 @@ export interface operations {
             };
         };
     };
+    apps_work_abfragen_aufgabe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation: string;
+                aufgabe: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkAufgabeMitDetails"];
+                };
+            };
+        };
+    };
     apps_work_abfragen_fraktionssitzungen: {
         parameters: {
             query?: {
@@ -2201,6 +3067,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkFraktionssitzungMitTagesordnung"];
+                };
+            };
+        };
+    };
+    apps_work_abfragen_mitglieder: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                organisation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkMitglieder"];
                 };
             };
         };

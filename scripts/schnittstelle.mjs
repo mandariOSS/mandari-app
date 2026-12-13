@@ -24,9 +24,16 @@ const PFADE = [
 ];
 const BEFEHLE = [
   'work.task.toggle_completion',
+  'work.task.create',
+  'work.task.update',
+  'work.task.change_status',
+  'work.task.delete',
+  'work.task_checklist_item.toggle',
   'work.factionattendance.respond',
+  'work.factionagendaitem.propose',
   'work.appointment.respond',
   'work.agenda_private_note.save',
+  'work.absence.create',
 ];
 
 const quelle = process.argv[2];
