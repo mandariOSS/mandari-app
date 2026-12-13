@@ -1,9 +1,9 @@
-import type { LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { abstand } from '@/design/tokens';
 
+import type { LucideIcon } from './icons';
 import { T } from './text';
 
 type Variante = 'haupt' | 'zweit' | 'still' | 'gefahr';

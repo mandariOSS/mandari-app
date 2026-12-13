@@ -2,7 +2,6 @@
  * Tagesordnungspunkt: Nummer, Titel und Ergebnis oben; darunter, wohin er gehört (Sitzung, Vorlage), Beschluss,
  * Unterlagen und die eigene Notiz.
  */
-import { CalendarDays, FileText } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { useAbfrage } from '@/data/abfrage';
@@ -11,6 +10,7 @@ import { useFensterklasse, useTheme } from '@/design/theme';
 import { kurz, tag, vorlagenart, zuDatum } from '@/lib/format';
 import { zuSitzung, zuVorlage } from '@/navigation/wege';
 import { Abschnitt, Laden, Leer, StatusPunkt } from '@/ui/bausteine';
+import { CalendarDays, FileText } from '@/ui/icons';
 import { Zeile } from '@/ui/liste';
 import { Kopf, Seite, Spalte } from '@/ui/seite';
 import { T } from '@/ui/text';

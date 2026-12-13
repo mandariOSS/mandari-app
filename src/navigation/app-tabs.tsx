@@ -31,7 +31,7 @@ export function AppTabs() {
       {TABS.map((t) => (
         <NativeTabs.Trigger key={t.name} name={t.name} role={t.name === '(suche)' ? 'search' : undefined}>
           <NativeTabs.Trigger.Label>{t.titel}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf={t.sf} md={t.md} />
+          <NativeTabs.Trigger.Icon sf={t.sf} drawable={t.drawable} />
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>

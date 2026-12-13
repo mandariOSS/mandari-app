@@ -3,7 +3,6 @@
  * Punkt nur Nummer, Titel und Ergebnis; Vorlage und Beschluss zeigt der Tagesordnungspunkt selbst. Alles aus der
  * lokalen Datenbank, also offline lesbar.
  */
-import { Check, Download } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,6 +16,7 @@ import { useAbgleich } from '@/sync/abgleich';
 import { sitzungNichtMehrOffline, sitzungOffline } from '@/sync/dateien';
 import { Abschnitt, Hinweis, Laden, Leer, StatusPunkt } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
+import { Check, Download } from '@/ui/icons';
 import { zeigeMeldung } from '@/ui/meldung';
 import { Kopf, Seite } from '@/ui/seite';
 import { T } from '@/ui/text';

@@ -1,6 +1,7 @@
 # Baut zu jedem Tag vX.Y.Z die Android-App (APK), signiert sie mit dem Release-Schlüssel und legt einen
 # Entwurf der Veröffentlichung an. Veröffentlicht wird der Entwurf von Hand (docs/RELEASE.md). Von Hand gestartet
-# ist es ein Probebau: bauen, aber nicht signieren und nichts veröffentlichen.
+# ist es ein Probebau: bauen, aber nicht signieren und nichts veröffentlichen; die unsignierte APK bleibt eine Woche
+# als Artefakt am Lauf (etwa um die Größe zu prüfen).
 name: Release
 
 on:
@@ -43,6 +44,15 @@ jobs:
         run: |
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
           ls -l app/build/outputs/apk/release/
+
+      - name: Probebau aufbewahren
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v5
+        with:
+          name: mandari-probebau-unsigniert
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 7
+          compression-level: 0
 
       - name: Signieren
         if: github.ref_type == 'tag'

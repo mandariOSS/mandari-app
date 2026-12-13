@@ -1,5 +1,4 @@
 import { Stack } from 'expo-router';
-import { Plus } from 'lucide-react-native';
 import { Platform } from 'react-native';
 
 import { useAbfrage } from '@/data/abfrage';
@@ -9,6 +8,7 @@ import { zuNeuerAufgabe } from '@/navigation/wege';
 import { darfAufgabenAnlegen } from '@/screens/aufgabe';
 import { AufgabenInhalt } from '@/screens/work';
 import { SymbolKnopf } from '@/ui/button';
+import { Plus } from '@/ui/icons';
 
 export default function Aufgaben() {
   const { f } = useTheme();

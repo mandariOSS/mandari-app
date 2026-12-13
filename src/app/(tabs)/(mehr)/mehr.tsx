@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { Bookmark, CalendarOff, CircleUser, HardDrive, Info, ListChecks, MapPin, Settings2, Users } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { abmeldenFragen } from '@/auth/abmelden';
@@ -11,6 +10,7 @@ import { useFensterklasse, useTheme } from '@/design/theme';
 import { abstand } from '@/design/tokens';
 import { Abschnitt } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
+import { Bookmark, CalendarOff, CircleUser, HardDrive, Info, ListChecks, MapPin, Settings2, Users } from '@/ui/icons';
 import { Zeile } from '@/ui/liste';
 import { Seite, Spalte } from '@/ui/seite';
 

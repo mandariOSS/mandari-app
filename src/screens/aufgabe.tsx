@@ -9,8 +9,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
 
-import { Check } from 'lucide-react-native';
-
 import type { WorkAufgabe, WorkAufgabeMitDetails, WorkMitglied, WorkOrganisation } from '@/api/typen';
 import { aufgabeLesen, mitgliederLesen } from '@/api/work';
 import { zugriff } from '@/auth/tokens';
@@ -33,6 +31,7 @@ import { ausgangSenden, befehlEinreihen } from '@/sync/ausgang';
 import { Abschnitt, Beschreibung, Haken, Hinweis, Laden, Leer, Segment, StatusPunkt } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
 import { DatumWahl, Feld } from '@/ui/formular';
+import { Check } from '@/ui/icons';
 import { Zeile } from '@/ui/liste';
 import { zeigeMeldung } from '@/ui/meldung';
 import { Seite, Spalte } from '@/ui/seite';
