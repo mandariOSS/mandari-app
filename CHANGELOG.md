@@ -9,6 +9,7 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 - Aufgaben zeigen ihre Checkliste zum Abhaken, alle Zuständigen und den Weg zum Antrag oder zur Fraktionssitzung (mit mandari ab 0.16)
 - Fraktionssitzungen zeigen deine bisherige Zu- oder Absage
 - Beim Anlegen und Bearbeiten einer Aufgabe wählst du, wer zuständig ist (mit mandari ab 0.16)
+- Deutlich kleiner: rund 24 statt 61 MB zum Herunterladen
 
 ## 1.1.0 – 13.12.2026
 
