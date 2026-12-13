@@ -132,8 +132,8 @@ const releaseFuerAlleStores: ConfigPlugin = (c) =>
  * Version: bei jedem Release mit `npm run release -- <version>` erhöhen (docs/RELEASE.md), nie von Hand an einer
  * Stelle allein. `VERSION_CODE` = Major · 10000 + Minor · 100 + Patch; F-Droid liest beide Werte aus dieser Datei.
  */
-const VERSION = '1.1.0';
-const VERSION_CODE = 10100;
+const VERSION = '1.1.1';
+const VERSION_CODE = 10101;
 
 /** App-Konfiguration. Bundle-ID und Paketname sind fest (de.mandari.app). */
 export default ({ config }: ConfigContext): ExpoConfig =>
