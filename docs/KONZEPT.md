@@ -231,9 +231,9 @@ Abstimmung am eigenen Gerät (#141), F-Droid-Variante mit UnifiedPush.
 | OParl-Aggregator, Listen mit `modified_since`, ETag, CORS | vorhanden |
 | Work lesen (`/api/mandari/v1/work/…`) | vorhanden |
 | Work-Befehle (Aufgabe, Zu-/Absage, Notiz) mit `Idempotency-Key` | vorhanden |
-| OIDC-Anbieter mit PKCE, öffentliche Clients | vorhanden, in Produktion aus |
-| Redirect auf das eigene Schema der App (RFC 8252) | **neu in diesem Zug** (PR im mandari-Repo) |
-| Client der App registrieren | `manage.py oidc_anwendung anlegen --typ öffentlich …` (Betrieb) |
+| OIDC-Anbieter mit PKCE, öffentliche Clients | vorhanden, in Produktion an |
+| Redirect auf das eigene Schema der App (RFC 8252) | vorhanden seit mandari 0.15.2 (mandari#1895) |
+| Client der App registrieren | in Produktion angelegt (12.12.2026); eigene Installationen: `manage.py oidc_anwendung anlegen --client-id de.mandari.app …` |
 | Benachrichtigungen, Vorbereitung, Notizen lesen | fehlt, Folge-Issues |
 | Push-Geräte | fehlt (#109) |
 | Kontolöschung als Web-Seite für die Stores | fehlt, vor Store-Start nötig |
@@ -254,4 +254,4 @@ Abstimmung am eigenen Gerät (#141), F-Droid-Variante mit UnifiedPush.
 - Android: targetSdk 36, Edge-to-Edge, Predictive Back, keine überflüssigen Berechtigungen, App-Backup ausgeschlossen
 - EAS-Profile `development`, `preview` und `production`; Store-Texte und Screenshots unter `store/`
 - Offen bei mandari: Organisationskonten bei Apple (D-U-N-S, EU-Händlerstatus) und Google Play, Expo-Konto,
-  OIDC in Produktion einschalten, Demo-Zugang für die App-Prüfung, Datenschutzhinweise der App auf mandari.de
+  Demo-Zugang für die App-Prüfung, Datenschutzhinweise der App auf mandari.de
