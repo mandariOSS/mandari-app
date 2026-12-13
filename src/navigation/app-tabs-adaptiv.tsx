@@ -3,13 +3,13 @@
  * 1200 dp. Die Leiste tritt zurück (gedimmte Fläche, kleine Icons); nur der aktive Bereich trägt die Akzentfarbe.
  */
 import { TabList, TabSlot, TabTrigger, type TabTriggerSlotProps, Tabs } from 'expo-router/ui';
-import type { LucideIcon } from 'lucide-react-native';
 import { type ComponentRef, forwardRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFensterklasse, useTheme } from '@/design/theme';
 import { abstand, breite, radius, schrift } from '@/design/tokens';
+import type { LucideIcon } from '@/ui/icons';
 import { Logo } from '@/ui/logo';
 import { T } from '@/ui/text';
 

@@ -1,4 +1,3 @@
-import { BellRing, Check } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { useAbfrage } from '@/data/abfrage';
@@ -8,6 +7,7 @@ import { abstand } from '@/design/tokens';
 import { zuSitzung } from '@/navigation/wege';
 import { Abschnitt, Laden, Leer } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
+import { BellRing, Check } from '@/ui/icons';
 import { Seite, Spalte } from '@/ui/seite';
 import { T } from '@/ui/text';
 

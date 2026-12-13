@@ -4,7 +4,6 @@
  */
 import { Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Bookmark, BookmarkCheck, ExternalLink, Share2 } from 'lucide-react-native';
 import { createContext, use } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 
@@ -12,6 +11,7 @@ import { useAbfrage } from '@/data/abfrage';
 import { istGemerkt, merken, vergessen } from '@/data/repo';
 import { useFensterklasse, useTheme } from '@/design/theme';
 import { SymbolKnopf } from '@/ui/button';
+import { Bookmark, BookmarkCheck, ExternalLink, Share2 } from '@/ui/icons';
 import { zeigeMeldung } from '@/ui/meldung';
 
 /** Wahr, wenn die Detailansicht als eigene Seite im Stapel steht (dann gibt es eine Kopfleiste). */
