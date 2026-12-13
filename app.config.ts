@@ -90,11 +90,19 @@ const mitTabSymbolen: ConfigPlugin = (c) =>
   withDangerousMod(c, [
     'android',
     (m) => {
-      const ziel = path.join(m.modRequest.platformProjectRoot, 'app', 'src', 'main', 'res', 'drawable');
-      fs.mkdirSync(ziel, { recursive: true });
+      const res = path.join(m.modRequest.platformProjectRoot, 'app', 'src', 'main', 'res');
+      fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
       for (const [name, icon] of Object.entries(TAB_SYMBOLE)) {
-        fs.writeFileSync(path.join(ziel, `${name}.xml`), vektorgrafik(icon, m.modRequest.projectRoot));
+        fs.writeFileSync(path.join(res, 'drawable', `${name}.xml`), vektorgrafik(icon, m.modRequest.projectRoot));
       }
+      // Die Tabs suchen die Symbole zur Laufzeit über ihren Namen; ohne diese Angabe entfernte das Verkleinern der
+      // Ressourcen (enableShrinkResourcesInReleaseBuilds) sie als unbenutzt.
+      fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
+      fs.writeFileSync(
+        path.join(res, 'raw', 'mandari_tab_symbole_behalten.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>\n' +
+          '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/tab_*" />\n',
+      );
       return m;
     },
   ]);
