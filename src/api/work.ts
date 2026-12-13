@@ -10,6 +10,7 @@ import type {
   WorkAufgabeMitDetails,
   WorkFraktionssitzung,
   WorkFraktionssitzungMitTagesordnung,
+  WorkMitglied,
   WorkOrganisation,
   WorkSeite,
   WorkTermin,
@@ -54,5 +55,9 @@ export const fraktionssitzungLesen = (adresse: string, token: string) =>
 /** Eine Aufgabe mit Checkliste und Zuständigen; ältere Server antworten mit 404. */
 export const aufgabeLesen = (o: WorkOrganisation, id: string, token: string) =>
   jsonHolen<WorkAufgabeMitDetails>(`${o.aufgaben.replace(/\/+$/, '')}/${id}/`, { token });
+
+/** Mitglieder für „zuständig“ (mandari ab 0.16); ältere Server nennen keine Adresse. */
+export const mitgliederLesen = (o: WorkOrganisation, token: string) =>
+  o.mitglieder ? alleSeiten<WorkMitglied>(o.mitglieder, token, {}) : Promise.resolve([]);
 
 export const antragLesen = (adresse: string, token: string) => jsonHolen<WorkAntragMitInhalt>(adresse, { token });

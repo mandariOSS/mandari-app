@@ -6,11 +6,14 @@
 import * as Crypto from 'expo-crypto';
 import { router, Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
 
-import type { WorkAufgabe, WorkAufgabeMitDetails, WorkOrganisation } from '@/api/typen';
-import { aufgabeLesen } from '@/api/work';
+import { Check } from 'lucide-react-native';
+
+import type { WorkAufgabe, WorkAufgabeMitDetails, WorkMitglied, WorkOrganisation } from '@/api/typen';
+import { aufgabeLesen, mitgliederLesen } from '@/api/work';
+import { zugriff } from '@/auth/tokens';
 import { useAbfrage } from '@/data/abfrage';
 import { useKv } from '@/data/kv';
 import {
@@ -21,7 +24,7 @@ import {
   workEintrag,
   workOrganisationen,
 } from '@/data/repo';
-import { Bereichsfarbe, useFensterklasse } from '@/design/theme';
+import { Bereichsfarbe, useFensterklasse, useTheme } from '@/design/theme';
 import { abstand } from '@/design/tokens';
 import { kurz, relativ, zuDatum } from '@/lib/format';
 import { useJetzt } from '@/lib/zeit';
@@ -244,7 +247,7 @@ export function AufgabeInhalt({ id }: { id: string }) {
 export function AufgabeFormular({ id }: { id?: string }) {
   const { rand } = useFensterklasse();
   const orgs = (useAbfrage(workOrganisationen, ['work_org'], []).daten ?? []).filter(darfAufgabenAnlegen);
-  const alt = useAbfrage(() => (id ? workEintrag<WorkAufgabe>('aufgabe', id) : Promise.resolve(null)), [], [id ?? '']);
+  const alt = useAbfrage(() => (id ? workEintrag<Aufgabe>('aufgabe', id) : Promise.resolve(null)), [], [id ?? '']);
   if (id && alt.laedt) return <Laden />;
   if (id && !alt.daten) return <Leer titel="Aufgabe nicht gefunden" />;
   if (!id && !orgs.length) {
@@ -253,7 +256,7 @@ export function AufgabeFormular({ id }: { id?: string }) {
   return <Formular key={id ?? 'neu'} alt={alt.daten ?? null} orgs={orgs} rand={rand} />;
 }
 
-function Formular({ alt, orgs, rand }: { alt: MitOrg<WorkAufgabe> | null; orgs: WorkOrganisation[]; rand: number }) {
+function Formular({ alt, orgs, rand }: { alt: MitOrg<Aufgabe> | null; orgs: WorkOrganisation[]; rand: number }) {
   const [org, setOrg] = useState(alt?.org ?? orgs[0]?.kurzname ?? '');
   const [titel, setTitel] = useState(alt?.titel ?? '');
   const [beschreibung, setBeschreibung] = useState(alt?.beschreibung ?? '');
@@ -262,6 +265,11 @@ function Formular({ alt, orgs, rand }: { alt: MitOrg<WorkAufgabe> | null; orgs: 
   const [sichtbar, setSichtbar] = useState<Sichtbarkeit>(alt?.sichtbarkeit === 'organization' ? 'organization' : 'private');
   const [versucht, setVersucht] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
+  const mitglieder = useMitglieder(alt?.org ?? org);
+  // undefined: nicht geändert. Bisherige Zuständigkeit kennt die App nur, wenn die Einzelheiten geladen sind.
+  const [zustaendig, setZustaendig] = useState<string | null | undefined>(undefined);
+  const bisher = alt ? (alt.zustaendige ? (alt.zustaendige[0]?.mitgliedschaft ?? null) : undefined) : undefined;
+  const zustaendigName = (kennung: string | null | undefined) => (kennung ? (mitglieder?.find((m) => m.mitgliedschaft === kennung)?.name ?? null) : null);
   const titelFehler = versucht && !titel.trim() ? 'Bitte einen Titel eingeben.' : null;
 
   async function speichern() {
@@ -282,27 +290,40 @@ function Formular({ alt, orgs, rand }: { alt: MitOrg<WorkAufgabe> | null; orgs: 
           erledigt_am: null,
           faellig_am: faellig,
           sichtbarkeit: sichtbar,
-          zustaendig: null,
+          zustaendig: zustaendigName(zustaendig),
           meine: true,
           geaendert_am: new Date().toISOString(),
         });
         await befehlEinreihen(
           o.befehle,
           'work.task.create',
-          { title: titel.trim(), description: beschreibung.trim(), priority: prioritaet, due_date: faellig, visibility: sichtbar },
+          {
+            title: titel.trim(),
+            description: beschreibung.trim(),
+            priority: prioritaet,
+            due_date: faellig,
+            visibility: sichtbar,
+            ...(zustaendig !== undefined ? { assigned_to: zustaendig } : {}),
+          },
           neuId,
         );
         zeigeMeldung('Aufgabe angelegt');
       } else {
         // Nur geänderte Felder senden: Work trägt sie so in den Verlauf ein
         const geaendert: Record<string, unknown> = {};
-        const lokal: Partial<WorkAufgabe> = {};
+        const lokal: Partial<WorkAufgabeMitDetails> = {};
         if (titel.trim() !== alt.titel) [geaendert.title, lokal.titel] = [titel.trim(), titel.trim()];
         if (beschreibung.trim() !== (alt.beschreibung ?? '')) [geaendert.description, lokal.beschreibung] = [beschreibung.trim(), beschreibung.trim()];
         if (faellig !== (alt.faellig_am ?? null)) [geaendert.due_date, lokal.faellig_am] = [faellig, faellig];
         if (prioritaet !== alt.prioritaet) [geaendert.priority, lokal.prioritaet] = [prioritaet, prioritaet];
         if (sichtbar !== alt.sichtbarkeit && !(alt.sichtbarkeit === 'shared' && sichtbar === 'private')) {
           [geaendert.visibility, lokal.sichtbarkeit] = [sichtbar, sichtbar];
+        }
+        if (zustaendig !== undefined && zustaendig !== bisher) {
+          const name = zustaendigName(zustaendig);
+          geaendert.assigned_to = zustaendig;
+          lokal.zustaendig = name;
+          lokal.zustaendige = zustaendig && name ? [{ mitgliedschaft: zustaendig, name }] : [];
         }
         if (Object.keys(geaendert).length) {
           await aufgabeLokalAendern(alt.id, lokal);
@@ -342,6 +363,14 @@ function Formular({ alt, orgs, rand }: { alt: MitOrg<WorkAufgabe> | null; orgs: 
                 <Feld beschriftung="Titel" wert={titel} onChange={setTitel} max={200} fehler={titelFehler} autoFocus={!alt} />
                 <Feld beschriftung="Beschreibung" wert={beschreibung} onChange={setBeschreibung} mehrzeilig max={2000} platzhalter="Optional" />
                 <DatumWahl beschriftung="Fällig" wert={faellig} onChange={setFaellig} ohne />
+                {mitglieder?.length ? (
+                  <ZustaendigWahl
+                    mitglieder={mitglieder}
+                    wert={zustaendig !== undefined ? zustaendig : alt ? bisher : (mitglieder.find((m) => m.ich)?.mitgliedschaft ?? null)}
+                    bisherName={alt && bisher === undefined ? alt.zustaendig : null}
+                    onChange={setZustaendig}
+                  />
+                ) : null}
                 <View style={{ gap: abstand[1] }}>
                   <T rolle="meta" farbe="sekundaer">
                     Priorität
@@ -384,5 +413,82 @@ function Formular({ alt, orgs, rand }: { alt: MitOrg<WorkAufgabe> | null; orgs: 
         </Seite>
       </KeyboardAvoidingView>
     </Bereichsfarbe>
+  );
+}
+
+/** Mitglieder der Organisation für „zuständig“, nur online und von Servern ab mandari 0.16. */
+function useMitglieder(org: string): WorkMitglied[] | null {
+  const [mitglieder, setMitglieder] = useState<{ org: string; liste: WorkMitglied[] } | null>(null);
+  useEffect(() => {
+    let aktiv = true;
+    void (async () => {
+      try {
+        const o = (await workOrganisationen()).find((x) => x.kurzname === org);
+        const token = await zugriff('lesen');
+        if (!o || !token) return;
+        const liste = await mitgliederLesen(o, token);
+        if (aktiv) setMitglieder({ org, liste });
+      } catch {
+        // offline oder älterer Server: ohne Auswahl
+      }
+    })();
+    return () => {
+      aktiv = false;
+    };
+  }, [org]);
+  return mitglieder?.org === org ? mitglieder.liste : null;
+}
+
+/** Zuständige Person: zeigt die Wahl, die Liste öffnet sich erst auf „Ändern“. */
+function ZustaendigWahl({
+  mitglieder,
+  wert,
+  bisherName,
+  onChange,
+}: {
+  mitglieder: WorkMitglied[];
+  wert: string | null | undefined;
+  bisherName: string | null;
+  onChange: (kennung: string | null) => void;
+}) {
+  const { f } = useTheme();
+  const [offen, setOffen] = useState(false);
+  const gewaehlt = wert ? mitglieder.find((m) => m.mitgliedschaft === wert) : null;
+  const anzeige = gewaehlt ? (gewaehlt.ich ? `${gewaehlt.name} (du)` : gewaehlt.name) : wert === undefined ? (bisherName ?? 'Unbekannt') : 'Niemand';
+  const optionen: { kennung: string | null; name: string }[] = [
+    { kennung: null, name: 'Niemand' },
+    ...mitglieder.map((m) => ({ kennung: m.mitgliedschaft, name: m.ich ? `${m.name} (du)` : m.name })),
+  ];
+  return (
+    <View style={{ gap: abstand[1] }}>
+      <T rolle="meta" farbe="sekundaer">
+        Zuständig
+      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: abstand[3] }}>
+        <T rolle="text" style={{ flex: 1 }}>
+          {anzeige}
+        </T>
+        <Button variante="still" klein titel={offen ? 'Schließen' : 'Ändern'} onPress={() => setOffen(!offen)} />
+      </View>
+      {offen ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel="Zuständig">
+          {optionen.map((o, i) => (
+            <Zeile
+              key={o.kennung ?? 'niemand'}
+              titel={o.name}
+              titelZeilen={1}
+              gewaehlt={o.kennung === (wert ?? null)}
+              hinten={o.kennung === (wert ?? null) ? <Check size={16} color={f.akzentText} /> : undefined}
+              onPress={() => {
+                onChange(o.kennung);
+                setOffen(false);
+              }}
+              ohneLinie={i === optionen.length - 1}
+              einzug={0}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }
