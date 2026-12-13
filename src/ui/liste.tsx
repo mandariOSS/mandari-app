@@ -1,10 +1,10 @@
-import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { abstand, zielflaeche } from '@/design/tokens';
 
+import { ChevronRight } from './icons';
 import { T } from './text';
 
 type ZeileProps = {

@@ -4,7 +4,6 @@
  */
 import * as Sharing from 'expo-sharing';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Share2, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
@@ -17,6 +16,7 @@ import { groesse } from '@/lib/format';
 import { dateiLaden } from '@/sync/dateien';
 import { Hinweis, Laden } from '@/ui/bausteine';
 import { SymbolKnopf } from '@/ui/button';
+import { Share2, X } from '@/ui/icons';
 import { PdfAnsicht } from '@/ui/pdf';
 import { T } from '@/ui/text';
 

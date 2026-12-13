@@ -1,5 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { type ConfigPlugin, withAppBuildGradle, withGradleProperties } from 'expo/config-plugins';
+import { type ConfigPlugin, withAppBuildGradle, withDangerousMod, withGradleProperties } from 'expo/config-plugins';
+
+/** Gradle-Eigenschaften setzen; vorhandene Einträge mit demselben Schlüssel werden ersetzt. */
+const mitGradleEigenschaften =
+  (werte: Record<string, string>): ConfigPlugin =>
+  (c) =>
+    withGradleProperties(c, (m) => {
+      m.modResults = m.modResults.filter((e) => !(e.type === 'property' && e.key in werte));
+      for (const [key, value] of Object.entries(werte)) m.modResults.push({ type: 'property', key, value });
+      return m;
+    });
 
 /**
  * AGP 9 legt `-keep class X` streng aus: Ohne Angabe bleibt der parameterlose Konstruktor nicht mehr erhalten. Viele
@@ -7,13 +20,92 @@ import { type ConfigPlugin, withAppBuildGradle, withGradleProperties } from 'exp
  * beim Start mit `NoSuchMethodException: WorkDatabase_Impl.<init>` ab. Bis alle Bibliotheken ihre Regeln angepasst
  * haben, gilt die bisherige Auslegung.
  */
-const mitBisherigenKeepRegeln: ConfigPlugin = (c) =>
-  withGradleProperties(c, (m) => {
-    const schluessel = 'android.r8.strictFullModeForKeepRules';
-    m.modResults = m.modResults.filter((e) => !(e.type === 'property' && e.key === schluessel));
-    m.modResults.push({ type: 'property', key: schluessel, value: 'false' });
-    return m;
-  });
+const mitBisherigenKeepRegeln = mitGradleEigenschaften({ 'android.r8.strictFullModeForKeepRules': 'false' });
+
+/**
+ * Die App zeigt keine GIF- und keine animierten WebP-Bilder; statisches WebP dekodiert Android ab Version 8 selbst.
+ * Ohne die beiden Fresco-Zusätze entfallen ihre nativen Bibliotheken für jede Prozessorarchitektur.
+ */
+const ohneBildZusaetze = mitGradleEigenschaften({ 'expo.gif.enabled': 'false', 'expo.webp.enabled': 'false' });
+
+/**
+ * Tab-Symbole für Android als Vektorgrafik aus denselben Lucide-Icons wie in der übrigen App. Die nativen Tabs zeigen
+ * sie über `drawable` (src/navigation/tabs.ts). Die Alternative `md` brächte über expo-symbols die ganze
+ * Material-Symbols-Schrift (1 MB) mit.
+ */
+const TAB_SYMBOLE: Record<string, string> = {
+  tab_start: 'house',
+  tab_sitzungen: 'calendar-days',
+  tab_vorgaenge: 'file-text',
+  tab_suche: 'search',
+  tab_mehr: 'menu',
+};
+
+type LucideKnoten = [string, Record<string, string>];
+
+/** Ein Lucide-Element als SVG-Pfad; Vektorgrafiken unter Android kennen nur Pfade. */
+function alsPfad([art, a]: LucideKnoten): string {
+  const n = (k: string) => Number(a[k] ?? 0);
+  if (art === 'path') return a.d;
+  if (art === 'line') return `M${n('x1')} ${n('y1')}L${n('x2')} ${n('y2')}`;
+  if (art === 'circle') {
+    const [cx, cy, r] = [n('cx'), n('cy'), n('r')];
+    return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  }
+  if (art === 'rect') {
+    const [x, y, b, h] = [n('x'), n('y'), n('width'), n('height')];
+    const r = Math.min(n('rx') || n('ry'), b / 2, h / 2);
+    if (!r) return `M${x} ${y}h${b}v${h}h${-b}z`;
+    return (
+      `M${x + r} ${y}h${b - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}` +
+      `h${-(b - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z`
+    );
+  }
+  throw new Error(`Tab-Symbol: Lucide-Element „${art}“ wird nicht umgesetzt`);
+}
+
+function vektorgrafik(icon: string, projekt: string): string {
+  const datei = path.join(projekt, 'node_modules', 'lucide-react-native', 'dist', 'esm', 'icons', `${icon}.mjs`);
+  const quelle = fs.readFileSync(datei, 'utf8');
+  const knoten = quelle.match(/node: (\[[\s\S]*?\n {2}\])/);
+  if (!knoten) throw new Error(`Tab-Symbol: keine Pfade in ${datei}`);
+  const elemente = new Function(`return ${knoten[1]}`)() as LucideKnoten[];
+  const pfade = elemente.map(
+    (e) =>
+      `  <path android:pathData="${alsPfad(e)}" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"\n` +
+      `      android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />`,
+  );
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    `<!-- Lucide „${icon}“ (ISC-Lizenz), erzeugt von app.config.ts -->`,
+    '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"',
+    '    android:viewportWidth="24" android:viewportHeight="24">',
+    ...pfade,
+    '</vector>',
+    '',
+  ].join('\n');
+}
+
+const mitTabSymbolen: ConfigPlugin = (c) =>
+  withDangerousMod(c, [
+    'android',
+    (m) => {
+      const res = path.join(m.modRequest.platformProjectRoot, 'app', 'src', 'main', 'res');
+      fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
+      for (const [name, icon] of Object.entries(TAB_SYMBOLE)) {
+        fs.writeFileSync(path.join(res, 'drawable', `${name}.xml`), vektorgrafik(icon, m.modRequest.projectRoot));
+      }
+      // Die Tabs suchen die Symbole zur Laufzeit über ihren Namen; ohne diese Angabe entfernte das Verkleinern der
+      // Ressourcen (enableShrinkResourcesInReleaseBuilds) sie als unbenutzt.
+      fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
+      fs.writeFileSync(
+        path.join(res, 'raw', 'mandari_tab_symbole_behalten.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>\n' +
+          '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/tab_*" />\n',
+      );
+      return m;
+    },
+  ]);
 
 /**
  * Release-Fassung für alle Stores gleich bauen: ohne die Testsignatur aus dem Vorlageprojekt (signiert wird danach,
@@ -40,12 +132,12 @@ const releaseFuerAlleStores: ConfigPlugin = (c) =>
  * Version: bei jedem Release mit `npm run release -- <version>` erhöhen (docs/RELEASE.md), nie von Hand an einer
  * Stelle allein. `VERSION_CODE` = Major · 10000 + Minor · 100 + Patch; F-Droid liest beide Werte aus dieser Datei.
  */
-const VERSION = '1.1.0';
-const VERSION_CODE = 10100;
+const VERSION = '1.1.1';
+const VERSION_CODE = 10101;
 
 /** App-Konfiguration. Bundle-ID und Paketname sind fest (de.mandari.app). */
 export default ({ config }: ConfigContext): ExpoConfig =>
-  releaseFuerAlleStores(mitBisherigenKeepRegeln({
+  mitTabSymbolen(ohneBildZusaetze(releaseFuerAlleStores(mitBisherigenKeepRegeln({
     ...config,
     name: 'mandari',
     slug: 'mandari',
@@ -153,6 +245,9 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         {
           android: {
             minSdkVersion: 26,
+            // Native Bibliotheken komprimiert ins APK: halb so groß zum Herunterladen (F-Droid, GitHub), auf dem
+            // Gerät belegt die App etwa gleich viel, weil Android sie beim Installieren entpackt.
+            useLegacyPackaging: true,
             enableMinifyInReleaseBuilds: true,
             enableShrinkResourcesInReleaseBuilds: true,
             // Room erzeugt die Datenbank per Reflexion über den parameterlosen Konstruktor (siehe oben)
@@ -166,4 +261,4 @@ export default ({ config }: ConfigContext): ExpoConfig =>
     extra: {
       eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
     },
-  }));
+  }))));

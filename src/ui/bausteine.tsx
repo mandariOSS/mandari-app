@@ -1,4 +1,3 @@
-import { Check, Search, X } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 
@@ -6,6 +5,7 @@ import { useFensterklasse, useTheme } from '@/design/theme';
 import { abstand, radius, schrift } from '@/design/tokens';
 
 import { Button } from './button';
+import { Check, Search, X } from './icons';
 import { T } from './text';
 
 /**

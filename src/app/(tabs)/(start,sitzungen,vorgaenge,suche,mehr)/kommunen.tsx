@@ -1,5 +1,4 @@
 import { Stack } from 'expo-router';
-import { Check } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
@@ -15,6 +14,7 @@ import { useAbgleich } from '@/sync/abgleich';
 import { kommuneEntfernen, kommuneFolgen } from '@/sync/kommune';
 import { Abschnitt, Hinweis, Laden, StatusPunkt } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
+import { Check } from '@/ui/icons';
 import { Zeile } from '@/ui/liste';
 import { Seite, Spalte } from '@/ui/seite';
 import { T } from '@/ui/text';

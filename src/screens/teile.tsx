@@ -1,5 +1,4 @@
 /** Wiederkehrende Zeilen: Sitzung mit Kalenderblatt, Vorlage, Unterlage. */
-import { Check, FileText, Lock } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,6 +9,7 @@ import { groesse, kurz, seiten, tagKurz, uhrzeit, vorlagenart, wann, zuDatum } f
 import { zuDokument } from '@/navigation/wege';
 import { dateiVorhanden } from '@/sync/dateien';
 import { Kalenderblatt, StatusPunkt } from '@/ui/bausteine';
+import { Check, FileText, Lock } from '@/ui/icons';
 import { Zeile } from '@/ui/liste';
 import { T } from '@/ui/text';
 
