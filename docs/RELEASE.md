@@ -80,7 +80,7 @@ Aufnahme:
 IzzyOnDroid (eigene Quelle in F-Droid-Apps wie Neo Store oder Droid-ify) übernimmt statt eines eigenen Baus die
 signierte APK aus den GitHub-Veröffentlichungen und ist deshalb in wenigen Tagen erreichbar. Antrag als Issue unter
 https://gitlab.com/IzzyOnDroid/repo. Die Grenze liegt dort bei etwa 30 MB je APK; die APK mit beiden Architekturen
-hat seit 1.2.0 rund 24 MB.
+hat seit 1.1.1 rund 24 MB.
 
 ## Größe der APK
 
