@@ -1,6 +1,6 @@
 {
   "name": "mandari-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
@@ -64,7 +64,15 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "schnittstelle": "node scripts/schnittstelle.mjs ../mandari/docs/schnittstelle/openapi.json",
-    "icons": "python scripts/icons.py"
+    "icons": "python scripts/icons.py",
+    "release": "node scripts/release.mjs"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [".*"]
+      }
+    }
   },
   "private": true,
   "license": "AGPL-3.0-or-later",

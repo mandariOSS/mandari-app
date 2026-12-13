@@ -1,7 +1,7 @@
 # Store: Stand und offene Punkte
 
 Alles für den Eintrag in App Store und Google Play. Die App selbst ist für die Einreichung fertig: Kennung
-`de.mandari.app`, Version 1.0.0, Privacy Manifest, Exportangabe, keine überflüssigen Berechtigungen, Edge-to-Edge,
+`de.mandari.app`, Version 1.1.0, Privacy Manifest, Exportangabe, keine überflüssigen Berechtigungen, Edge-to-Edge,
 Predictive Back, iPad und Android-Tablet mit eigener Aufteilung.
 
 | Datei | Inhalt |
@@ -9,10 +9,12 @@ Predictive Back, iPad und Android-Tablet mit eigener Aufteilung.
 | [texte.de.md](texte.de.md) | Name, Untertitel, Beschreibung, Schlüsselwörter, Kategorie, Altersfreigabe; Längen mit `node scripts/store-laengen.mjs` geprüft |
 | [datenschutz-angaben.md](datenschutz-angaben.md) | Antworten für „App-Datenschutz“ (Apple) und „Datensicherheit“ (Google) |
 | [datenschutzhinweise-app.md](datenschutzhinweise-app.md) | Entwurf des App-Abschnitts der Datenschutzerklärung auf mandari.de |
-| [screenshots/](screenshots/) | Bildschirmfotos aus dem Android-Emulator und die Grafik für Google Play |
+| [../fastlane/metadata/android/](../fastlane/metadata/android/) | Texte für F-Droid (Deutsch und Englisch), Bildschirmfotos, Grafik und Symbol für alle Stores |
+| [fdroid/de.mandari.app.yml](fdroid/de.mandari.app.yml) | Entwurf des Bauplans für F-Droid (docs/RELEASE.md) |
 
 ## Bildschirmfotos
 
+Liegen unter `fastlane/metadata/android/en-US/images/` (F-Droid nimmt sie von dort, für alle Sprachen).
 Aufgenommen am 12.12.2026 mit der Release-Fassung im Android-Emulator, Daten aus Münster. Format 1080 × 2160
 (Google Play erlaubt höchstens 2 : 1), Statusleiste im Demo-Modus (9:41 Uhr, ohne Benachrichtigungen). Auf den
 Fotos stehen keine personenbezogenen Daten; Vorlagen-PDFs mit Namen und Telefonnummern von Mitarbeitenden der
@@ -20,16 +22,17 @@ Stadt sind bewusst nicht dabei.
 
 | Datei | Zeigt |
 |---|---|
-| `telefon/1-start.png` | Start: nächste Sitzungen mit Datumskachel |
-| `telefon/2-sitzung.png` | Sitzung des Rates mit Unterlagen, „Offline speichern“ und Tagesordnung |
-| `telefon/3-vorlage.png` | Vorlage mit Zusammenfassung und Beratungsfolge |
-| `telefon/4-suche.png` | Suche „Radverkehr“ auf dem Gerät |
-| `telefon/5-pdf.png` | Tagesordnung als PDF in der App |
-| `telefon/6-dunkel.png` | Tagesordnung mit Zwischenüberschriften im dunklen Erscheinungsbild |
-| `tablet/1-start.png` | Tablet quer (2560 × 1600): Seitenleiste, Sitzungen und Vorlagen nebeneinander |
-| `tablet/2-sitzungen.png` | Tablet: Sitzungsliste und Sitzung nebeneinander |
-| `tablet/3-vorgang.png` | Tablet: Vorgänge und Vorlage nebeneinander |
-| `play-grafik.png` | Grafik für Google Play (1024 × 500), erzeugt mit `python scripts/play-grafik.py store/screenshots/telefon/1-start.png` |
+| `phoneScreenshots/1-start.png` | Start: nächste Sitzungen mit Datumskachel |
+| `phoneScreenshots/2-sitzung.png` | Sitzung des Rates mit Unterlagen, „Offline speichern“ und Tagesordnung |
+| `phoneScreenshots/3-vorlage.png` | Vorlage mit Zusammenfassung und Beratungsfolge |
+| `phoneScreenshots/4-suche.png` | Suche „Radverkehr“ auf dem Gerät |
+| `phoneScreenshots/5-pdf.png` | Tagesordnung als PDF in der App |
+| `phoneScreenshots/6-dunkel.png` | Tagesordnung mit Zwischenüberschriften im dunklen Erscheinungsbild |
+| `tenInchScreenshots/1-start.png` | Tablet quer (2560 × 1600): Seitenleiste, Sitzungen und Vorlagen nebeneinander |
+| `tenInchScreenshots/2-sitzungen.png` | Tablet: Sitzungsliste und Sitzung nebeneinander |
+| `tenInchScreenshots/3-vorgang.png` | Tablet: Vorgänge und Vorlage nebeneinander |
+| `featureGraphic.png` | Grafik für Google Play und F-Droid (1024 × 500), erzeugt mit `python scripts/play-grafik.py fastlane/metadata/android/en-US/images/phoneScreenshots/1-start.png` |
+| `icon.png` | App-Symbol 512 × 512 für die Stores |
 
 Neu aufnehmen: `adb shell wm size 1080x2160`, Demo-Modus der Statusleiste einschalten
 (`am broadcast -a com.android.systemui.demo -e command enter` und `… -e command clock -e hhmm 0941`), danach

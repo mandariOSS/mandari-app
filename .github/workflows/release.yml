@@ -1,0 +1,78 @@
+# Baut zu jedem Tag vX.Y.Z die Android-App (APK), signiert sie mit dem Release-Schlüssel und legt einen
+# Entwurf der Veröffentlichung an. Veröffentlicht wird der Entwurf von Hand (docs/RELEASE.md). Von Hand gestartet
+# ist es ein Probebau: bauen, aber nicht signieren und nichts veröffentlichen.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+
+      - run: npm ci
+      - name: Version und Tag prüfen
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then node scripts/release.mjs --pruefen --tag "$GITHUB_REF_NAME"
+          else node scripts/release.mjs --pruefen; fi
+      - run: npx jest --ci
+
+      - name: Android-Projekt erzeugen
+        run: npx expo prebuild --platform android --no-install
+      - name: APK bauen (unsigniert)
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+          ls -l app/build/outputs/apk/release/
+
+      - name: Signieren
+        if: github.ref_type == 'tag'
+        env:
+          SCHLUESSEL: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SCHLUESSEL_PASSWORT: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
+          SCHLUESSEL_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          roh=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          werkzeuge="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          if [ -z "$SCHLUESSEL" ]; then
+            echo "::warning::Kein Release-Schlüssel hinterlegt, die APK bleibt unsigniert."
+            cp "$roh" "mandari-$version-unsigniert.apk"
+            exit 0
+          fi
+          printf '%s' "$SCHLUESSEL" | base64 -d > "$RUNNER_TEMP/release.jks"
+          "$werkzeuge/zipalign" -p -f 4 "$roh" "$RUNNER_TEMP/ausgerichtet.apk"
+          "$werkzeuge/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$SCHLUESSEL_ALIAS" \
+            --ks-pass env:SCHLUESSEL_PASSWORT --key-pass env:SCHLUESSEL_PASSWORT \
+            --out "mandari-$version.apk" "$RUNNER_TEMP/ausgerichtet.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+          "$werkzeuge/apksigner" verify --print-certs "mandari-$version.apk" | grep -i 'SHA-256'
+
+      - name: Entwurf der Veröffentlichung anlegen
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sha256sum mandari-*.apk > SHA256SUMS.txt
+          node scripts/release.mjs --notizen > notizen.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "mandari App $version" --notes-file notizen.md mandari-*.apk SHA256SUMS.txt

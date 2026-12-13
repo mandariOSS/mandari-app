@@ -1,0 +1,21 @@
+# Änderungen
+
+Alle Versionen der mandari-App. Neue Einträge kommen unter „Unveröffentlicht“; `npm run release -- <version>` macht
+daraus die nächste Version (docs/RELEASE.md). Der Text einer Version erscheint auch in den Stores und bei F-Droid,
+deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
+
+## Unveröffentlicht
+
+## 1.1.0 – 13.12.2026
+
+- Aufgaben öffnen, bearbeiten, neu anlegen und löschen
+- Tagesordnungspunkte für Fraktionssitzungen vorschlagen
+- Abwesenheit eintragen, auf Wunsch mit Absage der Fraktionssitzungen
+- Abmelden und Kontoeinstellungen direkt unter „Mehr“
+- Gemerktes auf der Startseite, offline gespeicherte Sitzungen unter „Offline und Speicher“
+- Klare Meldung, wenn der Server die App noch nicht kennt
+- Zuverlässigeres Senden und Suchen
+
+## 1.0.0 – 12.12.2026
+
+- Erste Testfassung für Smartphone und Tablet, nicht in den Stores veröffentlicht

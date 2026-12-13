@@ -1,0 +1,33 @@
+# Prüft jeden Stand auf dev und main und jeden Pull Request: Typen, Lint, Tests, Version und Store-Texte.
+name: Prüfen
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx eslint src --max-warnings=0
+      - run: npx jest --ci
+      - run: node scripts/release.mjs --pruefen
+      - run: node scripts/store-laengen.mjs

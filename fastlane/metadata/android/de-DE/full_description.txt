@@ -1,0 +1,28 @@
+<p>mandari bringt die Kommunalpolitik auf dein Smartphone und Tablet. Sitzungen, Tagesordnungen, Vorlagen und Beschlüsse deiner Kommune liegen auf dem Gerät und bleiben lesbar, auch im Zug, im Sitzungssaal oder im Funkloch.</p>
+
+<p><b>Für alle, die wissen wollen, was vor Ort entschieden wird</b><br>
+Wähle deine Kommune und sieh, was im Rat und in den Ausschüssen ansteht. Ein Konto brauchst du dafür nicht, eine Standortfreigabe auch nicht.</p>
+<ul>
+<li>Sitzungen mit Tagesordnung, Dokumenten und Ergebnissen</li>
+<li>Vorlagen mit Beratungsfolge: welches Gremium wann berät und was es beschlossen hat</li>
+<li>Gremien folgen und auf der Startseite sehen, was als Nächstes kommt</li>
+<li>Volltextsuche über alles auf dem Gerät, auch ohne Netz</li>
+<li>Merkliste und eigene Notizen zu Tagesordnungspunkten und Vorlagen</li>
+<li>Sitzungsunterlagen vorab laden und als PDF direkt in der App lesen</li>
+</ul>
+
+<p><b>Für Mandatsträgerinnen und Mandatsträger</b><br>
+Mit deinem mandari-Konto kommt die Arbeit deiner Fraktion dazu.</p>
+<ul>
+<li>Termine und Fraktionssitzungen mit Zu- und Absage</li>
+<li>Aufgaben anlegen, bearbeiten und erledigen, Anträge lesen</li>
+<li>Tagesordnungspunkte vorschlagen und Abwesenheiten eintragen</li>
+<li>Was du ohne Netz änderst, merkt sich die App und sendet es, sobald wieder Verbindung besteht</li>
+<li>App-Sperre mit Fingerabdruck und Sichtschutz im App-Umschalter</li>
+</ul>
+
+<p><b>Für jedes Gerät</b><br>
+Auf dem Telefon kompakt, auf dem Tablet mit Liste und Inhalt nebeneinander. Hell und dunkel nach deiner Systemeinstellung, gebaut für große Schrift und TalkBack.</p>
+
+<p><b>Offen und datensparsam</b><br>
+mandari liest Ratsinformationen über den offenen Standard OParl. Keine Werbung, kein Tracking, keine Analysedienste und keine Google-Dienste. Abmelden löscht alle Daten der Fraktionsarbeit vom Gerät. Der Quellcode der App und des Servers ist offen (AGPL).</p>

@@ -37,7 +37,8 @@ FÜR MANDATSTRÄGERINNEN UND MANDATSTRÄGER
 Mit deinem mandari-Konto kommt die Arbeit deiner Fraktion dazu.
 
 • Termine und Fraktionssitzungen mit Zu- und Absage
-• Anträge lesen, Aufgaben abhaken, Notizen an die Fraktion senden
+• Aufgaben anlegen, bearbeiten und erledigen, Anträge lesen
+• Tagesordnungspunkte vorschlagen und Abwesenheiten eintragen
 • Was du ohne Netz änderst, merkt sich die App und sendet es, sobald wieder Verbindung besteht
 • App-Sperre mit Face ID oder Fingerabdruck und Sichtschutz im App-Umschalter
 
@@ -55,9 +56,10 @@ deshalb Zwischenzeilen in Großbuchstaben statt fett.
 
 Ratsinfo,Ratsinformation,Stadtrat,Gemeinderat,Kreistag,Ausschuss,Sitzung,Tagesordnung,Vorlage,OParl
 
-## Neu in dieser Version (1.0.0)
+## Neu in dieser Version
 
-Die erste Version von mandari für Smartphone und Tablet.
+Steht in [CHANGELOG.md](../CHANGELOG.md) unter der jeweiligen Version (für F-Droid automatisch in
+`fastlane/metadata/android/de-DE/changelogs/`).
 
 ## Angaben im Store
 

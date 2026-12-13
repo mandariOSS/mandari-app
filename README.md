@@ -20,7 +20,8 @@ Konzept und Entscheidungen: [docs/KONZEPT.md](docs/KONZEPT.md). Epic: mandariOSS
 | `src/api/` | HTTP mit ETag und Wiederholung, OParl, Work; Typen aus `openapi.json` (`npm run schnittstelle`) |
 | `src/auth/` | Anmeldung, Tokens im Schlüsselbund bzw. Keystore, App-Sperre |
 | `src/design/`, `src/ui/` | Tokens (mandari, KERN), Theme hell und dunkel, Bausteine |
-| `store/` | Store-Texte, Datenschutzangaben, Bildschirmfotos, offene Punkte |
+| `store/` | Store-Texte, Datenschutzangaben, Entwurf für F-Droid, offene Punkte |
+| `fastlane/metadata/android/` | Texte, Bildschirmfotos und Änderungslisten für F-Droid und die Stores |
 
 ## Entwickeln
 
@@ -56,8 +57,10 @@ Redirect-URI `de.mandari.app:/oauth/callback` (siehe `docs/schnittstelle/anmeldu
 
 ## Release
 
-Builds und Einreichung laufen über EAS (`eas.json`: `development`, `preview`, `production`). Was vor dem ersten
-Store-Eintrag noch offen ist, steht in [store/README.md](store/README.md).
+Alle zwei Wochen, mittwochs nach dem mandari-Release. Ablauf, Signatur und F-Droid stehen in
+[docs/RELEASE.md](docs/RELEASE.md), die Änderungen in [CHANGELOG.md](CHANGELOG.md). Ein Tag `vX.Y.Z` baut die
+signierte APK in GitHub Actions; App Bundle und iOS laufen über EAS (`eas.json`). Was vor dem ersten Store-Eintrag
+noch offen ist, steht in [store/README.md](store/README.md).
 
 ## Lizenz
 

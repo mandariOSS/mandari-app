@@ -1,0 +1,9 @@
+<p>mandari puts local politics in Germany on your phone and tablet. Meetings, agendas, papers and decisions of your municipality are stored on the device and stay readable without a connection. The app is in German.</p>
+<ul>
+<li>Meetings with agenda, documents and results</li>
+<li>Papers with their path through the committees</li>
+<li>Follow committees, search everything on the device, offline</li>
+<li>Bookmarks, private notes and PDF documents inside the app</li>
+<li>With a mandari account: appointments, caucus meetings, tasks and motions of your group, changes are sent once you are back online</li>
+</ul>
+<p>Council data comes from the open standard OParl. No ads, no tracking, no analytics, no Google services. App and server are open source (AGPL).</p>

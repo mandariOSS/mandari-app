@@ -1,0 +1,7 @@
+- Aufgaben öffnen, bearbeiten, neu anlegen und löschen
+- Tagesordnungspunkte für Fraktionssitzungen vorschlagen
+- Abwesenheit eintragen, auf Wunsch mit Absage der Fraktionssitzungen
+- Abmelden und Kontoeinstellungen direkt unter „Mehr“
+- Gemerktes auf der Startseite, offline gespeicherte Sitzungen unter „Offline und Speicher“
+- Klare Meldung, wenn der Server die App noch nicht kennt
+- Zuverlässigeres Senden und Suchen
