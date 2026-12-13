@@ -24,3 +24,4 @@ export const freierSpeicher = () => null;
 export async function sitzungOffline(_m: string): Promise<{ fehler: number }> {
   return { fehler: 0 };
 }
+export async function sitzungNichtMehrOffline(_m: string): Promise<void> {}

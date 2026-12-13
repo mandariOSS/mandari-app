@@ -20,6 +20,7 @@ import { ThemeProvider } from '@/design/theme';
 import { useKopf } from '@/navigation/kopf';
 import { AbgleichProvider } from '@/sync/abgleich';
 import { Hinweis } from '@/ui/bausteine';
+import { Meldungen } from '@/ui/meldung';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -65,6 +66,7 @@ function Inhalt() {
       <AbgleichProvider aktiv={fertig}>
         <Sperre>
           <Stapel fertig={fertig} />
+          <Meldungen />
         </Sperre>
       </AbgleichProvider>
     </ThemeProvider>

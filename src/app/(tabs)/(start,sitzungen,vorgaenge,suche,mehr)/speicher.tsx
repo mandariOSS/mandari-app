@@ -4,9 +4,12 @@ import { Alert, Platform, View } from 'react-native';
 
 import { useAbfrage } from '@/data/abfrage';
 import { alle, ausfuehren, melden } from '@/data/db';
+import { sitzungenOffline } from '@/data/repo';
 import { useFensterklasse } from '@/design/theme';
 import { abstand } from '@/design/tokens';
 import { groesse } from '@/lib/format';
+import { zuSitzung } from '@/navigation/wege';
+import { SitzungsZeile } from '@/screens/teile';
 import { useAbgleich } from '@/sync/abgleich';
 import { alleDateienLoeschen, freierSpeicher, speicherBelegt } from '@/sync/dateien';
 import { Abschnitt, Beschreibung } from '@/ui/bausteine';
@@ -26,6 +29,7 @@ export default function Speicher() {
   const { abgleichen } = useAbgleich();
   const belegt = useAbfrage(speicherBelegt, ['file'], []).daten;
   const anzahl = useAbfrage(zaehlen, ['meeting', 'paper', 'agenda_item'], []).daten;
+  const offline = useAbfrage(sitzungenOffline, ['meeting'], []).daten;
   const [neu, setNeu] = useState(false);
   const frei = freierSpeicher();
 
@@ -49,6 +53,23 @@ export default function Speicher() {
             </T>
           </Spalte>
         </View>
+        {Platform.OS !== 'web' ? (
+          <Abschnitt titel="Offline gespeicherte Sitzungen" text={!offline?.length}>
+            {offline?.length ? (
+              offline.map((s, i) => (
+                <SitzungsZeile key={s.id} s={s} onPress={() => zuSitzung(s.id)} ohneLinie={i === offline.length - 1} einzug={rand} mitTag />
+              ))
+            ) : (
+              <View style={{ paddingHorizontal: rand }}>
+                <Spalte>
+                  <T rolle="text" farbe="sekundaer">
+                    Noch keine. Öffne eine Sitzung und tippe bei den Unterlagen auf „Offline speichern“.
+                  </T>
+                </Spalte>
+              </View>
+            )}
+          </Abschnitt>
+        ) : null}
         <Abschnitt titel="Belegt" text>
           <View style={{ paddingHorizontal: rand }}>
             <Spalte>

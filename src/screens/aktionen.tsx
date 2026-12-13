@@ -12,6 +12,7 @@ import { useAbfrage } from '@/data/abfrage';
 import { istGemerkt, merken, vergessen } from '@/data/repo';
 import { useFensterklasse, useTheme } from '@/design/theme';
 import { SymbolKnopf } from '@/ui/button';
+import { zeigeMeldung } from '@/ui/meldung';
 
 /** Wahr, wenn die Detailansicht als eigene Seite im Stapel steht (dann gibt es eine Kopfleiste). */
 export const EigeneSeite = createContext(false);
@@ -38,7 +39,15 @@ export function Aktionen({
         beschriftung={gemerkt ? 'Nicht mehr merken' : 'Merken'}
         aktiv={!!gemerkt}
         farbe={farbe}
-        onPress={() => (gemerkt ? vergessen(merk.ref) : merken(merk))}
+        onPress={async () => {
+          if (gemerkt) {
+            await vergessen(merk.ref);
+            zeigeMeldung('Nicht mehr gemerkt');
+          } else {
+            await merken(merk);
+            zeigeMeldung('Gemerkt. Du findest es auf der Startseite.');
+          }
+        }}
       />
       {web ? (
         <>

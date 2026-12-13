@@ -5,7 +5,7 @@
  */
 import { Check, Download } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAbfrage } from '@/data/abfrage';
 import { dateienEinerSitzung, dateienVon, sitzung, sitzungsJson, tagesordnung, type TopZeile } from '@/data/repo';
@@ -14,9 +14,10 @@ import { abstand, schrift } from '@/design/tokens';
 import { tag, uhrzeit, zuDatum } from '@/lib/format';
 import { zuTop } from '@/navigation/wege';
 import { useAbgleich } from '@/sync/abgleich';
-import { sitzungOffline } from '@/sync/dateien';
+import { sitzungNichtMehrOffline, sitzungOffline } from '@/sync/dateien';
 import { Abschnitt, Hinweis, Laden, Leer, StatusPunkt } from '@/ui/bausteine';
 import { Button } from '@/ui/button';
+import { zeigeMeldung } from '@/ui/meldung';
 import { Kopf, Seite } from '@/ui/seite';
 import { T } from '@/ui/text';
 
@@ -100,13 +101,30 @@ function OfflineStand({ id, gesamt, offline }: { id: string; gesamt: number; off
     );
   }
   if (offline >= gesamt) {
+    const entfernen = async () => {
+      await sitzungNichtMehrOffline(id);
+      zeigeMeldung('Offline-Kopie entfernt');
+    };
     return (
-      <View style={styles.stand} accessible accessibilityLabel="Alle Unterlagen offline verfügbar">
+      <Pressable
+        style={styles.stand}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Alle Unterlagen offline verfügbar"
+        accessibilityHint="Fragt, ob die Unterlagen wieder vom Gerät gelöscht werden sollen."
+        onPress={() => {
+          if (Platform.OS === 'web') return;
+          Alert.alert('Offline-Kopie entfernen?', 'Die Unterlagen dieser Sitzung werden vom Gerät gelöscht. Die Tagesordnung bleibt lesbar.', [
+            { text: 'Abbrechen', style: 'cancel' },
+            { text: 'Entfernen', style: 'destructive', onPress: () => void entfernen() },
+          ]);
+        }}
+      >
         <Check size={16} color={f.akzentText} />
         <T rolle="meta" farbe="akzent" style={{ fontFamily: schrift.mittel }}>
           Offline
         </T>
-      </View>
+      </Pressable>
     );
   }
   return (
@@ -121,6 +139,7 @@ function OfflineStand({ id, gesamt, offline }: { id: string; gesamt: number; off
         const r = await sitzungOffline(id, (fertig, g) => setLauf({ fertig, gesamt: g }));
         setFehler(r.fehler);
         setLauf(null);
+        if (!r.fehler) zeigeMeldung('Offline gespeichert. Du findest die Sitzung unter Mehr, Offline und Speicher.');
       }}
     />
   );

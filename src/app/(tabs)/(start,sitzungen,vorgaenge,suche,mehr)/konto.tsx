@@ -1,16 +1,19 @@
 /**
- * Konto: Anmelden im Browser, Stand der Berechtigungen (lesen, ändern), Abmelden mit Löschen der Work-Daten.
+ * Konto: Anmelden im Browser, Einstellungen des Kontos auf mandari.de (Profil, Benachrichtigungen, Sicherheit),
+ * Stand der Berechtigungen (lesen, ändern), Abmelden mit Löschen der Work-Daten.
  */
 import { Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { anmelden, nichtEingerichtet } from '@/auth/anmeldung';
+import { abmeldenFragen } from '@/auth/abmelden';
 import { useAnmeldung } from '@/auth/konto';
-import { abmelden, schreibenBis } from '@/auth/tokens';
-import { allesLoeschen } from '@/data/db';
+import { schreibenBis } from '@/auth/tokens';
+import { useAbfrage } from '@/data/abfrage';
 import { useFaehigkeiten, useKv } from '@/data/kv';
+import { workOrganisationen } from '@/data/repo';
 import { useFensterklasse } from '@/design/theme';
 import { KONTO_LOESCHEN_PFAD } from '@/konfig';
 import { abstand } from '@/design/tokens';
@@ -34,6 +37,10 @@ export default function Konto() {
   const [laeuft, setLaeuft] = useState<'lesen' | 'schreiben' | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const angemeldet = !!anmeldung.lesen;
+  const orgs = useAbfrage(workOrganisationen, ['work_org'], []).daten ?? [];
+  // Profil und Benachrichtigungen liegen in Work je Organisation; die Einstellungen gelten für das ganze Konto
+  const org = orgs.find((o) => !o.gast)?.kurzname ?? orgs[0]?.kurzname;
+  const imBrowser = (pfad: string) => server && WebBrowser.openBrowserAsync(`${server}${pfad}`);
 
   // Ob der Server die App inzwischen eingetragen hat, kann sich seit der Einrichtung geändert haben
   useEffect(() => {
@@ -50,21 +57,6 @@ export default function Konto() {
       if (stufe === 'lesen') void abgleichen();
       else void ausgangSenden();
     } else if (r.grund === 'fehler') setFehler(r.meldung ?? 'Die Anmeldung ist fehlgeschlagen.');
-  }
-
-  function abmeldenFragen() {
-    const ausfuehren = async () => {
-      await abmelden();
-      await allesLoeschen(true);
-    };
-    if (Platform.OS === 'web') {
-      void ausfuehren();
-      return;
-    }
-    Alert.alert('Abmelden?', 'Aufgaben, Termine und Anträge aus Work werden von diesem Gerät gelöscht. Öffentliche Ratsdaten, Merkliste und Notizen bleiben.', [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Abmelden', style: 'destructive', onPress: () => void ausfuehren() },
-    ]);
   }
 
   const lesen = anmeldung.lesen;
@@ -112,6 +104,29 @@ export default function Konto() {
 
         {lesen ? (
           <>
+            {server ? (
+              <Abschnitt titel="Konto auf mandari.de">
+                {org ? <Zeile pfeil titel="Profil" untertitel="Name, Telefon, Profilbild" onPress={() => imBrowser(`/work/${org}/profile/`)} einzug={rand} /> : null}
+                {org ? (
+                  <Zeile
+                    pfeil
+                    titel="Benachrichtigungen"
+                    untertitel="E-Mail, Zusammenfassung, Ruhezeiten"
+                    onPress={() => imBrowser(`/work/${org}/notifications/preferences/`)}
+                    einzug={rand}
+                  />
+                ) : null}
+                <Zeile pfeil titel="Sicherheit" untertitel="Passkeys und zweiter Faktor" onPress={() => imBrowser('/accounts/sicherheitsschluessel/')} einzug={rand} />
+                <Zeile
+                  pfeil
+                  titel="Verbundene Anwendungen"
+                  untertitel="Zugriffe ansehen und widerrufen"
+                  onPress={() => imBrowser('/accounts/verbundene-anwendungen/')}
+                  ohneLinie
+                  einzug={rand}
+                />
+              </Abschnitt>
+            ) : null}
             <Abschnitt titel="Berechtigungen" text>
               <View style={{ paddingHorizontal: rand, gap: abstand[3] }}>
                 <Spalte>
@@ -142,26 +157,16 @@ export default function Konto() {
                 </Spalte>
               </View>
             </Abschnitt>
-            <Abschnitt>
+            <View style={{ paddingHorizontal: rand, paddingTop: abstand[4], paddingBottom: abstand[6], gap: abstand[2], alignItems: 'flex-start' }}>
+              <Button variante="gefahr" titel="Abmelden" onPress={abmeldenFragen} buendig />
               {server ? (
-                <Zeile pfeil
-                  titel="Verbundene Anwendungen"
-                  untertitel="Im Browser ansehen und Zugriffe widerrufen"
-                  onPress={() => WebBrowser.openBrowserAsync(`${server}/accounts/verbundene-anwendungen/`)}
-                  einzug={rand}
-                />
+                <Button variante="still" titel="Konto löschen" buendig onPress={() => imBrowser(KONTO_LOESCHEN_PFAD)} />
               ) : null}
-              <Zeile pfeil titel="Abmelden" onPress={abmeldenFragen} einzug={rand} />
-              {server ? (
-                <Zeile pfeil
-                  titel="Konto löschen"
-                  untertitel="Im Browser; löscht dein mandari-Konto, nicht nur die Anmeldung in der App"
-                  onPress={() => WebBrowser.openBrowserAsync(`${server}${KONTO_LOESCHEN_PFAD}`)}
-                  ohneLinie
-                  einzug={rand}
-                />
-              ) : null}
-            </Abschnitt>
+              <T rolle="klein" farbe="leise">
+                Abmelden löscht nur die Work-Daten auf diesem Gerät. „Konto löschen“ öffnet mandari.de und löscht dein ganzes
+                Konto.
+              </T>
+            </View>
           </>
         ) : null}
       </Seite>

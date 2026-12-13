@@ -85,7 +85,9 @@ export async function alleDateienLoeschen(): Promise<void> {
   const d = new Directory(Paths.document, 'unterlagen');
   if (d.exists) d.delete();
   await ausfuehren('UPDATE file SET local_path = NULL, downloaded_at = NULL');
+  await ausfuehren('UPDATE meeting SET offline = 0 WHERE offline = 1');
   melden('file');
+  melden('meeting');
 }
 
 export async function speicherBelegt(): Promise<{ dateien: number; bytes: number }> {
@@ -101,9 +103,9 @@ export function freierSpeicher(): number | null {
   }
 }
 
-/** Alle Unterlagen einer Sitzung (Einladung, Anlagen, Vorlagen der TOPs) für unterwegs laden. */
-export async function sitzungOffline(meeting: string, fortschritt?: (fertig: number, gesamt: number) => void): Promise<{ fehler: number }> {
-  const dateien = await alle<{ id: string }>(
+/** Alle Unterlagen einer Sitzung: Einladung, Anlagen, Vorlagen der Beratungen und der Tagesordnungspunkte. */
+async function dateienDerSitzung(meeting: string): Promise<string[]> {
+  const z = await alle<{ id: string }>(
     `SELECT DISTINCT f.id FROM file f JOIN file_link l ON l.file = f.id
      WHERE l.owner = ?
         OR l.owner IN (SELECT id FROM agenda_item WHERE meeting = ?)
@@ -114,10 +116,16 @@ export async function sitzungOffline(meeting: string, fortschritt?: (fertig: num
     meeting,
     meeting,
   );
+  return z.map((d) => d.id);
+}
+
+/** Alle Unterlagen einer Sitzung für unterwegs laden. */
+export async function sitzungOffline(meeting: string, fortschritt?: (fertig: number, gesamt: number) => void): Promise<{ fehler: number }> {
+  const dateien = await dateienDerSitzung(meeting);
   let fehler = 0;
-  for (const [i, d] of dateien.entries()) {
+  for (const [i, id] of dateien.entries()) {
     try {
-      await dateiLaden(d.id);
+      await dateiLaden(id);
     } catch {
       fehler += 1;
     }
@@ -126,4 +134,14 @@ export async function sitzungOffline(meeting: string, fortschritt?: (fertig: num
   await ausfuehren('UPDATE meeting SET offline = 1 WHERE id = ?', meeting);
   melden('meeting');
   return { fehler };
+}
+
+/** Offline-Kopie einer Sitzung entfernen. Unterlagen, die eine andere offline gespeicherte Sitzung braucht, bleiben. */
+export async function sitzungNichtMehrOffline(meeting: string): Promise<void> {
+  const andere = await alle<{ id: string }>('SELECT id FROM meeting WHERE offline = 1 AND id != ?', meeting);
+  const behalten = new Set<string>();
+  for (const m of andere) for (const id of await dateienDerSitzung(m.id)) behalten.add(id);
+  for (const id of await dateienDerSitzung(meeting)) if (!behalten.has(id)) await dateiLoeschen(id);
+  await ausfuehren('UPDATE meeting SET offline = 0 WHERE id = ?', meeting);
+  melden('meeting');
 }

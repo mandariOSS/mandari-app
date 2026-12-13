@@ -1,4 +1,4 @@
-import { groesse, kurz, relativ, seiten, tagKurz, vorZeit } from '@/lib/format';
+import { datumAusEingabe, eingabeAusDatum, groesse, inTagen, kurz, relativ, seiten, tagKurz, vorZeit } from '@/lib/format';
 
 describe('Formatierung', () => {
   it('kurzes Datum auf Deutsch', () => {
@@ -32,5 +32,20 @@ describe('Formatierung', () => {
   it('Stand', () => {
     expect(vorZeit(null)).toBe('noch nie');
     expect(vorZeit(new Date().toISOString())).toBe('gerade eben');
+  });
+
+  it('liest Datumseingaben wie 9.12.2026 und lehnt ungültige ab', () => {
+    expect(datumAusEingabe('9.12.2026')).toBe('2026-12-09');
+    expect(datumAusEingabe(' 01.02.27 ')).toBe('2027-02-01');
+    expect(datumAusEingabe('31.02.2027')).toBeNull();
+    expect(datumAusEingabe('2027-02-01')).toBeNull();
+    expect(datumAusEingabe('')).toBeNull();
+    expect(eingabeAusDatum('2026-12-09')).toBe('09.12.2026');
+    expect(eingabeAusDatum(null)).toBe('');
+  });
+
+  it('rechnet Tage weiter, auch über den Monatswechsel', () => {
+    expect(inTagen(7, new Date(2026, 11, 28))).toBe('2027-01-04');
+    expect(inTagen(0, new Date(2026, 1, 3))).toBe('2026-02-03');
   });
 });

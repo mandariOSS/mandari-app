@@ -128,6 +128,15 @@ export function sitzungenVergangen(body: string, grenze = 100): Promise<SitzungZ
   );
 }
 
+/** Sitzungen, deren Unterlagen jemand offline gespeichert hat; kommende zuerst. */
+export const sitzungenOffline = () =>
+  alle<SitzungZeile>(
+    `SELECT m.*, (SELECT COUNT(*) FROM agenda_item a WHERE a.meeting = m.id) AS tops FROM meeting m
+     WHERE m.offline = 1 ORDER BY CASE WHEN m.start >= ? THEN 0 ELSE 1 END, CASE WHEN m.start >= ? THEN m.start END, m.start DESC`,
+    heuteIso(),
+    heuteIso(),
+  );
+
 export const sitzung = (id: string) => eins<SitzungZeile>('SELECT * FROM meeting WHERE id = ?', id);
 
 export const sitzungsJson = (z: SitzungZeile) => JSON.parse(z.json) as OParlMeeting;
@@ -392,6 +401,39 @@ export async function aufgabeLokalSetzen(id: string, erledigt: boolean): Promise
   a.status = erledigt ? 'done' : 'in_progress';
   a.erledigt_am = erledigt ? new Date().toISOString() : null;
   await ausfuehren("UPDATE work_item SET json = ? WHERE art = 'aufgabe' AND id = ?", JSON.stringify(a), id);
+  melden('work_item');
+}
+
+/** Felder einer Aufgabe lokal ändern, bis der Befehl gesendet und der nächste Abgleich da ist */
+export async function aufgabeLokalAendern(id: string, felder: Partial<WorkAufgabe>): Promise<void> {
+  const z = await eins<{ json: string }>("SELECT json FROM work_item WHERE art = 'aufgabe' AND id = ?", id);
+  if (!z) return;
+  const a = { ...(JSON.parse(z.json) as WorkAufgabe), ...felder };
+  a.erledigt = a.status === 'done';
+  await ausfuehren(
+    "UPDATE work_item SET json = ?, sortierung = ? WHERE art = 'aufgabe' AND id = ?",
+    JSON.stringify(a),
+    a.faellig_am ?? '9999',
+    id,
+  );
+  melden('work_item');
+}
+
+/** Neue Aufgabe als Platzhalter (Kennung `neu:…`); der Abgleich nach dem Senden ersetzt sie durch die echte. */
+export async function aufgabeLokalNeu(org: string, id: string, a: Omit<WorkAufgabe, 'id'>): Promise<void> {
+  await ausfuehren(
+    'INSERT OR REPLACE INTO work_item (art, id, org, sortierung, json) VALUES (?, ?, ?, ?, ?)',
+    'aufgabe',
+    id,
+    org,
+    a.faellig_am ?? '9999',
+    JSON.stringify({ ...a, id }),
+  );
+  melden('work_item');
+}
+
+export async function aufgabeLokalLoeschen(id: string): Promise<void> {
+  await ausfuehren("DELETE FROM work_item WHERE art = 'aufgabe' AND id = ?", id);
   melden('work_item');
 }
 

@@ -5,9 +5,11 @@
 import * as Crypto from 'expo-crypto';
 
 import { ApiFehler, abrufen } from '@/api/http';
-import type { Befehl } from '@/api/typen';
+import { BEFEHLE_MIT_ABGLEICH, type Befehl } from '@/api/typen';
 import { zugriff } from '@/auth/tokens';
-import { alle, ausfuehren, melden } from '@/data/db';
+import { alle, ausfuehren, kvLesen, melden } from '@/data/db';
+
+import { workAbgleichen } from './work';
 
 export type Auftrag = {
   id: string;
@@ -49,6 +51,9 @@ export async function befehlEinreihen(befehleAdresse: string, art: Befehl, inhal
     melden('outbox');
     return;
   }
+  // Änderungen an derselben Aufgabe nennen nur die geänderten Felder: noch nicht gesendete zusammenführen
+  const koerper =
+    art === 'work.task.update' ? alt.reduce<object>((x, a) => ({ ...(a.body ? (JSON.parse(a.body) as object) : {}), ...x }), inhalt) : inhalt;
   for (const a of alt) await ausfuehren('DELETE FROM outbox WHERE id = ?', a.id);
   await ausfuehren(
     `INSERT INTO outbox (id, art, idempotency_key, method, path, body, scope, ziel, created_at)
@@ -57,7 +62,7 @@ export async function befehlEinreihen(befehleAdresse: string, art: Befehl, inhal
     art,
     Crypto.randomUUID(),
     `${befehleAdresse.replace(/\/+$/, '')}/${art}/v1`,
-    JSON.stringify(inhalt),
+    JSON.stringify(koerper),
     ziel,
     new Date().toISOString(),
   );
@@ -87,6 +92,7 @@ async function senden() {
     return { gesendet: 0, offen: offen.length, anmeldung: true };
   }
   let gesendet = 0;
+  let abgleichen = false;
   for (const a of offen) {
     try {
       await abrufen(a.path, {
@@ -97,6 +103,7 @@ async function senden() {
       });
       await ausfuehren('DELETE FROM outbox WHERE id = ?', a.id);
       gesendet += 1;
+      if (BEFEHLE_MIT_ABGLEICH.includes(a.art)) abgleichen = true;
     } catch (e) {
       const folge = fehlerFolge(e);
       if (folge === 'spaeter') break;
@@ -113,6 +120,15 @@ async function senden() {
     }
   }
   melden('outbox', 'work_item', 'note');
+  // Neue oder gelöschte Einträge: Liste gleich neu holen, damit Platzhalter ihre echte Kennung bekommen
+  if (abgleichen) {
+    try {
+      const work = (JSON.parse((await kvLesen('faehigkeiten')) ?? '{}') as { work?: string | null }).work;
+      if (work) await workAbgleichen(work);
+    } catch {
+      // beim nächsten Abgleich
+    }
+  }
   const rest = await alle<{ n: number }>("SELECT COUNT(*) AS n FROM outbox WHERE status != 'abgelehnt'");
   return { gesendet, offen: rest[0]?.n ?? 0, anmeldung: false };
 }
