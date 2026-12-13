@@ -75,7 +75,7 @@ export default function Kommunen() {
               </T>
             ) : null}
           </Abschnitt>
-          <Abschnitt titel="Weitere Kommune">
+          <Abschnitt titel="Weitere Kommune" frei={!hinzufuegen || !!fehler || !angebot}>
             {!hinzufuegen ? (
               <View style={{ paddingHorizontal: rand, alignItems: 'flex-start' }}>
                 <Button variante="zweit" titel="Kommune hinzufügen" onPress={() => setHinzufuegen(true)} />

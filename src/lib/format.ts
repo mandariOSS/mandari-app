@@ -33,6 +33,13 @@ export function wann(d: Date): string {
   return r.includes('.') ? d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : r;
 }
 
+/** „12. Nov.“, in einem anderen Jahr „12. Nov. 2025“ */
+export function tagKurz(d: Date): string {
+  const anderesJahr = d.getFullYear() !== new Date().getFullYear();
+  // Geschützte Leerzeichen: „9. Dez.“ bricht nie mitten im Datum um
+  return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', ...(anderesJahr ? { year: 'numeric' } : {}) }).replace(/ /g, '\u00a0');
+}
+
 export function monat(d: Date): string {
   return monatFormat.format(d);
 }
@@ -73,4 +80,39 @@ export function groesse(bytes: number | null | undefined): string {
 export function seiten(n: number | null | undefined): string {
   if (!n) return '';
   return n === 1 ? '1 Seite' : `${n} Seiten`;
+}
+
+/** Kalendertag im Format der Schnittstelle (`2026-12-09`), in der Zeitzone des Geräts */
+export function isoTag(d: Date): string {
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+
+/** Tag in `tage` Tagen ab heute als `2026-12-09` */
+export function inTagen(tage: number, ab = new Date()): string {
+  const d = new Date(ab);
+  d.setDate(d.getDate() + tage);
+  return isoTag(d);
+}
+
+/** Eingabe „9.12.2026“ (auch „09.12.26“) als `2026-12-09`; ungültige Daten ergeben null. */
+export function datumAusEingabe(eingabe: string): string | null {
+  const m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\s*$/.exec(eingabe);
+  if (!m) return null;
+  const jahr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const d = new Date(jahr, Number(m[2]) - 1, Number(m[1]));
+  if (d.getFullYear() !== jahr || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[1])) return null;
+  return isoTag(d);
+}
+
+/** `2026-12-09` als „09.12.2026“ für Eingabefelder */
+export function eingabeAusDatum(iso: string | null | undefined): string {
+  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null;
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+}
+
+/** Art einer Vorlage in der Einzahl: Manche Systeme liefern statt der Art ihre Rubrik („Vorlagen“). */
+export function vorlagenart(art: string | null | undefined): string | null {
+  if (!art) return null;
+  return art.trim() === 'Vorlagen' ? 'Vorlage' : art;
 }

@@ -18,7 +18,7 @@ export default function Gemerkt() {
     <>
       <Stack.Screen options={{ title: 'Gemerkt' }} />
       <FlatList
-        style={{ flex: 1, backgroundColor: f.inhalt }}
+        style={{ flex: 1, backgroundColor: f.karte }}
         contentInsetAdjustmentBehavior="automatic"
         data={liste}
         keyExtractor={(m) => m.ref}

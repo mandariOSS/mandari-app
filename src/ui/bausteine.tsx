@@ -9,42 +9,81 @@ import { Button } from './button';
 import { T } from './text';
 
 /**
- * Abschnitt mit Überschrift. `band` setzt eine eigene, vollbreite Fläche, damit Bereiche auch auf dem
- * Smartphone klar getrennt sind (keine Kästen in Kästen).
+ * Abschnitt: Überschrift über einer Gruppe. Die Gruppe ist eine ruhige Fläche auf dem Seitengrund, wie in den
+ * Listen der Systeme; so bleiben Bereiche auch auf dem Telefon klar getrennt. Eine Ebene, keine Kästen in Kästen.
+ * `text` gibt der Gruppe Luft oben und unten für Fließtext; `frei` lässt die Gruppe weg (Leerzustände, Knöpfe).
  */
 export function Abschnitt({
   titel,
   aktion,
-  band,
+  rechts,
+  text,
+  frei,
   children,
   style,
 }: {
   titel?: string;
   aktion?: { titel: string; onPress: () => void };
-  band?: 'inhalt' | 'gruppe';
+  /** Eigenes Element rechts neben der Überschrift (z. B. Offline-Stand) */
+  rechts?: ReactNode;
+  text?: boolean;
+  frei?: boolean;
   children: ReactNode;
   style?: ViewStyle;
 }) {
-  const { f } = useTheme();
   const { rand } = useFensterklasse();
   return (
-    <View
-      style={[
-        styles.abschnitt,
-        band === 'gruppe' && { backgroundColor: f.gruppe },
-        band === 'inhalt' && { backgroundColor: f.inhalt },
-        style,
-      ]}
-    >
+    <View style={[styles.abschnitt, style]}>
       {titel ? (
-        <View style={[styles.kopf, { paddingHorizontal: rand }]}>
+        <View style={[styles.kopf, { paddingLeft: rand + 4, paddingRight: rand }]}>
           <T rolle="abschnitt" ueberschrift style={{ flex: 1 }}>
             {titel}
           </T>
-          {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} /> : null}
+          {rechts}
+          {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} klein style={{ marginRight: -abstand[2] }} /> : null}
         </View>
       ) : null}
-      {children}
+      {frei ? children : <Gruppe text={text}>{children}</Gruppe>}
+    </View>
+  );
+}
+
+/** Ruhige Fläche auf dem Seitengrund, Ecken rund wie die Listen der Systeme. */
+export function Gruppe({ children, text, style }: { children: ReactNode; text?: boolean; style?: ViewStyle }) {
+  const { f } = useTheme();
+  const { rand } = useFensterklasse();
+  return (
+    <View style={[styles.gruppe, { marginHorizontal: rand, backgroundColor: f.karte }, text && styles.gruppeText, style]}>{children}</View>
+  );
+}
+
+/** Angaben als Zeilen in einer Gruppe: Name klein darüber, Wert darunter (lange Werte brechen sauber um). */
+export function Angaben({ eintraege }: { eintraege: [string, string | null | undefined][] }) {
+  const { f } = useTheme();
+  const { rand } = useFensterklasse();
+  const sichtbar = eintraege.filter(([, wert]) => wert);
+  if (!sichtbar.length) return null;
+  return (
+    <View>
+      {sichtbar.map(([name, wert], i) => (
+        <View
+          key={name}
+          accessible
+          accessibilityLabel={`${name}: ${wert}`}
+          style={[
+            styles.angabe,
+            { marginLeft: rand, paddingRight: rand },
+            i < sichtbar.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: f.linie },
+          ]}
+        >
+          <T rolle="text" farbe="sekundaer">
+            {name}
+          </T>
+          <T rolle="text" selectable style={styles.angabeWert}>
+            {wert}
+          </T>
+        </View>
+      ))}
     </View>
   );
 }
@@ -76,7 +115,7 @@ export function Hinweis({
         {titel}
       </T>
       {text ? <T rolle="meta">{text}</T> : null}
-      {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} style={{ marginLeft: -8 }} /> : null}
+      {aktion ? <Button variante="still" titel={aktion.titel} onPress={aktion.onPress} buendig /> : null}
     </View>
   );
 }
@@ -88,7 +127,7 @@ export function StatusPunkt({ ton, text }: { ton: Ton | 'neutral' | 'akzent'; te
   return (
     <View style={styles.status}>
       <View style={[styles.punkt, { backgroundColor: farbe }]} />
-      <T rolle="meta" farbe="sekundaer">
+      <T rolle="meta" farbe="sekundaer" style={{ flexShrink: 1 }}>
         {text}
       </T>
     </View>
@@ -231,21 +270,19 @@ export function Segment<W extends string>({
   );
 }
 
-/** Kalenderblatt-Kopf einer Sitzung: Wochentag und Tag, wie in der Terminumfrage von Work. */
-export function Kalenderblatt({ datum, abgesagt }: { datum: Date; abgesagt?: boolean }) {
+/** Datum einer Sitzung als kleine Kachel: Wochentag und Tag auf der Akzentfläche. */
+/** Datumskachel; in einer ausgewählten Zeile (Akzentfläche) hebt sie sich hell davon ab. */
+export function Kalenderblatt({ datum, abgesagt, aufAkzent }: { datum: Date; abgesagt?: boolean; aufAkzent?: boolean }) {
   const { f } = useTheme();
   const wochentag = datum.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+  const farbe = abgesagt ? f.textLeise : f.akzentText;
+  const flaeche = aufAkzent ? f.karte : abgesagt ? f.gruppe : f.akzentFlaeche;
   return (
-    <View
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.blatt, { borderColor: abgesagt ? f.linie : f.akzent, backgroundColor: f.inhalt }]}
-    >
-      <View style={[styles.blattKopf, { backgroundColor: abgesagt ? f.gruppe : f.akzent }]}>
-        <T rolle="klein" style={{ color: abgesagt ? f.textSekundaer : f.aufAkzent, fontFamily: schrift.halbfett, fontSize: 11, lineHeight: 14 }}>
-          {wochentag}
-        </T>
-      </View>
-      <T rolle="ziffer" style={{ fontSize: 18, lineHeight: 24, color: abgesagt ? f.textLeise : f.text }}>
+    <View importantForAccessibility="no-hide-descendants" style={[styles.blatt, { backgroundColor: flaeche }]}>
+      <T rolle="klein" style={{ color: farbe, fontFamily: schrift.mittel, fontSize: 11, lineHeight: 13 }}>
+        {wochentag}
+      </T>
+      <T rolle="ziffer" style={{ fontFamily: schrift.halbfett, fontSize: 17, lineHeight: 21, color: farbe }}>
         {datum.getDate()}
       </T>
     </View>
@@ -270,11 +307,17 @@ export function Haken({ an, onPress, beschriftung }: { an: boolean; onPress: () 
 }
 
 const styles = StyleSheet.create({
-  abschnitt: { paddingVertical: abstand[4] },
-  kopf: { flexDirection: 'row', alignItems: 'center', minHeight: 44, marginBottom: abstand[1] },
-  hinweis: { borderLeftWidth: 4, borderRadius: radius.klein, padding: abstand[3], gap: abstand[1] },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  punkt: { width: 8, height: 8, borderRadius: 4 },
+  abschnitt: { paddingTop: abstand[5] },
+  kopf: { flexDirection: 'row', alignItems: 'center', minHeight: 36, marginBottom: abstand[1], gap: abstand[2] },
+  gruppe: { borderRadius: radius.gruppe, overflow: 'hidden' },
+  gruppeText: { paddingVertical: abstand[3] + 2 },
+  // Wie die Einstellungen der Systeme: Name links, Wert rechts; lange Werte brechen rechtsbündig um
+  angabe: { flexDirection: 'row', alignItems: 'flex-start', minHeight: 44, paddingVertical: abstand[3] - 1, gap: abstand[4] },
+  angabeWert: { flex: 1, textAlign: 'right' },
+  hinweis: { borderLeftWidth: 4, borderRadius: 10, padding: abstand[3], gap: abstand[1] },
+  // Punkt an der ersten Zeile, auch wenn der Text umbricht (Zeilenhöhe meta 18)
+  status: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  punkt: { width: 8, height: 8, borderRadius: 4, marginTop: 5 },
   beschreibung: { flexDirection: 'row', gap: abstand[3] },
   beschreibungName: { width: 128 },
   leer: { paddingVertical: abstand[8], gap: abstand[2], alignItems: 'flex-start' },
@@ -284,14 +327,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: abstand[2],
     minHeight: 44,
-    borderRadius: radius.gross,
+    borderRadius: 12,
     paddingHorizontal: abstand[3],
     borderWidth: StyleSheet.hairlineWidth,
   },
-  sucheEingabe: { flex: 1, fontFamily: schrift.normal, fontSize: 16, paddingVertical: 10, outlineWidth: 0 },
-  segment: { flexDirection: 'row', borderRadius: radius.gross, padding: 3, gap: 3 },
-  segmentTeil: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.normal, paddingHorizontal: 8 },
-  blatt: { width: 44, borderWidth: 1, borderRadius: radius.normal, overflow: 'hidden', alignItems: 'center' },
-  blattKopf: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 1 },
+  sucheEingabe: { flex: 1, fontFamily: schrift.normal, fontSize: 15, paddingVertical: 9, outlineWidth: 0 },
+  segment: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 3 },
+  segmentTeil: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 8 },
+  blatt: { width: 42, paddingVertical: 5, borderRadius: 10, alignItems: 'center' },
   haken: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

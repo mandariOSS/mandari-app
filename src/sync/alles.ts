@@ -1,7 +1,7 @@
 /** Ein vollständiger Abgleich: gefolgte Kommunen, Work der angemeldeten Person, dann der Ausgang. */
 import * as Network from 'expo-network';
 
-import type { Faehigkeiten } from '@/api/oparl';
+import { type Faehigkeiten, faehigkeitenLesen } from '@/api/oparl';
 import { ketteLesen } from '@/auth/tokens';
 import { alle, kvLesen, kvSchreiben } from '@/data/db';
 import { sitzungenZumVorladen } from '@/data/repo';
@@ -19,10 +19,32 @@ export async function faehigkeiten(): Promise<Faehigkeiten | null> {
   return roh ? (JSON.parse(roh) as Faehigkeiten) : null;
 }
 
+const AUFFRISCHEN_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Liest die Fähigkeiten des Servers neu: Anmeldung und Work kommen bei einer Installation oft erst später dazu.
+ * Ein gerade nicht erreichbarer Work-Einstieg löscht einen bekannten nicht; ob Work fehlt, merkt der Abgleich selbst.
+ */
+export async function faehigkeitenAuffrischen(server: string): Promise<Faehigkeiten | null> {
+  try {
+    const alt = await faehigkeiten();
+    const neu = await faehigkeitenLesen(server);
+    const zusammen = { ...neu, work: neu.work ?? alt?.work ?? null };
+    await kvSchreiben('faehigkeiten', JSON.stringify(zusammen));
+    await kvSchreiben('faehigkeiten.stand', String(Date.now()));
+    return zusammen;
+  } catch {
+    return null;
+  }
+}
+
 export async function allesAbgleichen(melde?: (text: string) => void): Promise<{ fehler: string[] }> {
   const fehler: string[] = [];
-  const f = await faehigkeiten();
+  let f = await faehigkeiten();
   if (!f) return { fehler };
+  if (Date.now() - Number((await kvLesen('faehigkeiten.stand')) ?? 0) > AUFFRISCHEN_MS) {
+    f = (await faehigkeitenAuffrischen(f.server)) ?? f;
+  }
   const koerperschaften = await alle<BodyZeile>('SELECT * FROM body WHERE followed = 1 ORDER BY display_name');
   for (const b of koerperschaften) {
     try {

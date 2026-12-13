@@ -2,6 +2,8 @@
  * OParl 1.1 der mandari-Installation (Aggregator): lesend, anonym, gedrosselt.
  * Listen werden seitenweise über `links.next` gelesen; `modified_since` liefert auch Gelöschtes (`deleted: true`).
  */
+import { CLIENT_ID } from '@/konfig';
+
 import { ApiFehler, abrufen, jsonHolen } from './http';
 import type { Einstieg, OParlKommuneEintrag, OParlListe, OParlUebersicht } from './typen';
 
@@ -12,9 +14,29 @@ export type Faehigkeiten = {
   oparl: string;
   /** Einstieg von Work oder null, wenn die Installation Work (noch) nicht über die Schnittstelle anbietet */
   work: string | null;
-  /** Anbieter für die Anmeldung eingeschaltet */
+  /** Anmeldung möglich: Anbieter eingeschaltet und die App dort eingetragen */
   anmeldung: boolean;
 };
+
+/** Code-Verifier für die Prüfung in {@link appBekannt}; PKCE verlangt 43 bis 128 Zeichen. */
+const PRUEF_VERIFIER = 'pruefung-ob-die-app-eingetragen-ist-0000000000';
+
+/**
+ * Kennt der Server die App? Der Token-Endpunkt beantwortet einen erfundenen Code bei unbekannter Client-ID mit
+ * `invalid_client` (RFC 6749, Abschnitt 5.2), bei bekannter mit `invalid_grant`. Ohne klare Antwort (kein Netz,
+ * Serverfehler) gilt die App als bekannt; dann entscheidet die Anmeldeseite selbst.
+ */
+export async function appBekannt(tokenEndpunkt: string): Promise<boolean> {
+  try {
+    await abrufen(tokenEndpunkt, {
+      method: 'POST',
+      formular: { grant_type: 'authorization_code', client_id: CLIENT_ID, code: 'pruefung', code_verifier: PRUEF_VERIFIER },
+    });
+    return true;
+  } catch (e) {
+    return !(e instanceof ApiFehler && e.message === 'invalid_client');
+  }
+}
 
 export function serverNormalisieren(eingabe: string): string {
   let s = eingabe.trim();
@@ -41,8 +63,10 @@ export async function faehigkeitenLesen(server: string): Promise<Faehigkeiten> {
   }
   let anmeldung = false;
   try {
-    const d = await jsonHolen<{ authorization_endpoint?: string }>(`${server}/.well-known/openid-configuration`);
-    anmeldung = !!d.authorization_endpoint;
+    const d = await jsonHolen<{ authorization_endpoint?: string; token_endpoint?: string }>(
+      `${server}/.well-known/openid-configuration`,
+    );
+    anmeldung = !!d.authorization_endpoint && !!d.token_endpoint && (await appBekannt(d.token_endpoint));
   } catch {
     anmeldung = false;
   }

@@ -29,6 +29,7 @@ import { Bereichsfarbe, useFensterklasse } from '@/design/theme';
 import { abstand } from '@/design/tokens';
 import { kurz, relativ, tag, uhrzeit, zuDatum } from '@/lib/format';
 import { useJetzt } from '@/lib/zeit';
+import { zuAufgabe } from '@/navigation/wege';
 import { useAbgleich } from '@/sync/abgleich';
 import { ausgangSenden, befehlEinreihen } from '@/sync/ausgang';
 import { Abschnitt, Beschreibung, Haken, Hinweis, Laden, Leer, Segment, StatusPunkt } from '@/ui/bausteine';
@@ -86,6 +87,7 @@ export function AufgabenZeile({ a, ohneLinie }: { a: MitOrg<WorkAufgabe>; ohneLi
       titel={a.titel}
       untertitel={[faellig ? `fällig ${relativ(faellig)}` : null, a.zustaendig].filter(Boolean).join(', ') || null}
       vorne={<Haken an={a.erledigt} onPress={() => aufgabeUmschalten(a)} beschriftung={`${a.titel} ${a.erledigt ? 'wieder öffnen' : 'erledigen'}`} />}
+      onPress={() => zuAufgabe(a.id)}
       hinten={ueberfaellig ? <StatusPunkt ton="fehler" text="überfällig" /> : a.prioritaet === 'urgent' ? <StatusPunkt ton="warnung" text="dringend" /> : undefined}
       ohneLinie={ohneLinie}
       einzug={rand}
@@ -194,6 +196,16 @@ export function FraktionssitzungInhalt({ id }: { id: string }) {
                 ]}
                 wert={(antwort ?? '') as 'confirmed'}
                 onChange={antworten}
+              />
+            </View>
+          ) : null}
+          {!s.abgesagt && beginn && beginn.getTime() > jetzt ? (
+            <View style={{ alignItems: 'flex-start' }}>
+              <Button
+                variante="still"
+                titel="Tagesordnungspunkt vorschlagen"
+                buendig
+                onPress={() => router.push({ pathname: '/fraktionssitzung/vorschlag', params: { id: s.id } })}
               />
             </View>
           ) : null}
@@ -359,7 +371,7 @@ export function AntragInhalt({ id }: { id: string }) {
             </Spalte>
           ) : null}
         </View>
-        <Abschnitt titel="Text">
+        <Abschnitt titel="Text" text>
           <View style={{ paddingHorizontal: rand }}>
             <Spalte>
               {a.inhalt === undefined ? (

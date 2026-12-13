@@ -28,9 +28,18 @@ export type Quittung = S['Quittung'];
 
 export type Befehl =
   | 'work.task.toggle_completion'
+  | 'work.task.create'
+  | 'work.task.update'
+  | 'work.task.change_status'
+  | 'work.task.delete'
   | 'work.factionattendance.respond'
+  | 'work.factionagendaitem.propose'
   | 'work.appointment.respond'
-  | 'work.agenda_private_note.save';
+  | 'work.agenda_private_note.save'
+  | 'work.absence.create';
+
+/** Befehle, nach denen die Liste neu vom Server kommt (neue Kennungen, gelöschte Einträge) */
+export const BEFEHLE_MIT_ABGLEICH: readonly Befehl[] = ['work.task.create', 'work.task.delete', 'work.factionagendaitem.propose'];
 
 /** Einstieg einer mandari-Installation (`GET /api/`). */
 export type Einstieg = {

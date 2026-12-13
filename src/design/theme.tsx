@@ -23,7 +23,7 @@ export function ThemeProvider({ bereich, children }: { bereich: Bereich; childre
     const f = wert.f;
     return {
       ...basis,
-      colors: { ...basis.colors, primary: f.akzent, background: f.inhalt, card: f.inhalt, text: f.text, border: f.linie, notification: f.fehler.text },
+      colors: { ...basis.colors, primary: f.akzent, background: f.grund, card: f.grund, text: f.text, border: f.linie, notification: f.fehler.text },
     };
   }, [schema, wert.f]);
   return (

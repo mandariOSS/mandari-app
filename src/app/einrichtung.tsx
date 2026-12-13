@@ -11,7 +11,7 @@ import type { OParlKommuneEintrag } from '@/api/typen';
 import { anmelden } from '@/auth/anmeldung';
 import { kvSchreiben } from '@/data/db';
 import { useFensterklasse, useTheme } from '@/design/theme';
-import { abstand, radius, schrift } from '@/design/tokens';
+import { abstand, schrift } from '@/design/tokens';
 import { VORGABE_SERVER } from '@/konfig';
 import { kommuneFolgen } from '@/sync/kommune';
 import { Hinweis, Laden, Suchfeld } from '@/ui/bausteine';
@@ -65,6 +65,7 @@ export default function Einrichtung() {
     if (!faeh) return;
     await kvSchreiben('server', server);
     await kvSchreiben('faehigkeiten', JSON.stringify(faeh));
+    await kvSchreiben('faehigkeiten.stand', String(Date.now()));
     await kommuneFolgen(server, {
       body: k.body,
       name: k.name,
@@ -106,7 +107,7 @@ export default function Einrichtung() {
       <View style={[styles.flaeche, { backgroundColor: f.inhalt }]}>
         {kopf}
         <View style={[styles.spalte, { paddingHorizontal: rand }]}>
-          <T rolle="titel" ueberschrift>
+          <T rolle="gross" ueberschrift>
             Hast du ein Mandat?
           </T>
           <T rolle="text" farbe="sekundaer">
@@ -116,7 +117,7 @@ export default function Einrichtung() {
           {anmeldeFehler ? <Hinweis ton="fehler" titel="Anmeldung nicht möglich" text={anmeldeFehler} /> : null}
           <View style={styles.knoepfe}>
             <Button variante="haupt" titel="Mit mandari-Konto anmelden" onPress={mitKonto} laedt={meldetAn} />
-            <Button variante="still" titel="Ohne Konto weiter" onPress={fertig} />
+            <Button variante="still" titel="Ohne Konto weiter" onPress={fertig} buendig />
           </View>
           <T rolle="klein" farbe="leise">
             Ohne Konto zeigt die App alle öffentlichen Ratsinformationen. Anmelden kannst du dich jederzeit unter „Mehr“.
@@ -139,7 +140,7 @@ export default function Einrichtung() {
     <KeyboardAvoidingView style={[styles.flaeche, { backgroundColor: f.inhalt }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {kopf}
       <View style={[styles.spalte, { paddingHorizontal: rand, paddingBottom: 0 }]}>
-        <T rolle="titel" ueberschrift>
+        <T rolle="gross" ueberschrift>
           Welche Kommune interessiert dich?
         </T>
         <T rolle="text" farbe="sekundaer">
@@ -188,7 +189,7 @@ export default function Einrichtung() {
           }
           ListFooterComponent={
             <View style={{ paddingHorizontal: rand, paddingTop: abstand[4] }}>
-              <Button variante="still" titel="Andere mandari-Installation" onPress={() => setSchritt('server')} />
+              <Button variante="still" titel="Andere mandari-Installation" onPress={() => setSchritt('server')} buendig />
             </View>
           }
         />
@@ -222,7 +223,7 @@ function ServerWahl({ aktuell, zurueck, uebernehmen }: { aktuell: string; zuruec
   return (
     <View style={[styles.flaeche, { backgroundColor: f.inhalt, paddingTop: insets.top + abstand[8] }]}>
       <View style={[styles.spalte, { paddingHorizontal: rand }]}>
-        <T rolle="titel" ueberschrift>
+        <T rolle="gross" ueberschrift>
           Andere mandari-Installation
         </T>
         <T rolle="text" farbe="sekundaer">
@@ -250,7 +251,7 @@ function ServerWahl({ aktuell, zurueck, uebernehmen }: { aktuell: string; zuruec
         {fehler ? <Hinweis ton="fehler" titel="Diese Adresse passt nicht" text={fehler} /> : null}
         <View style={styles.knoepfe}>
           <Button variante="haupt" titel="Übernehmen" onPress={pruefen} laedt={pruefe} />
-          <Button variante="still" titel="Zurück" onPress={zurueck} />
+          <Button variante="still" titel="Zurück" onPress={zurueck} buendig />
         </View>
       </View>
     </View>
@@ -263,5 +264,5 @@ const styles = StyleSheet.create({
   spalte: { gap: abstand[4], paddingBottom: abstand[4], maxWidth: 560, width: '100%', alignSelf: 'center' },
   liste: { flex: 1 },
   knoepfe: { gap: abstand[2], alignItems: 'flex-start' },
-  feld: { borderWidth: 1, borderRadius: radius.normal, minHeight: 48, paddingHorizontal: abstand[3], fontSize: 16, fontFamily: schrift.normal },
+  feld: { borderWidth: 1, borderRadius: 12, minHeight: 48, paddingHorizontal: abstand[3], fontSize: 15, fontFamily: schrift.normal },
 });

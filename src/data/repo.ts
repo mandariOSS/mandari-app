@@ -48,6 +48,8 @@ export type TopZeile = {
   paper_id?: string | null;
   paper_reference?: string | null;
   paper_name?: string | null;
+  paper_type?: string | null;
+  paper_date?: string | null;
 };
 
 export type VorlageZeile = {
@@ -72,7 +74,15 @@ export type GremiumZeile = {
   json: string;
 };
 
-export type Treffer = { art: 'sitzung' | 'top' | 'vorlage' | 'gremium'; ref: string; titel: string; untertitel: string; datum: string };
+export type Treffer = {
+  art: 'sitzung' | 'top' | 'vorlage' | 'gremium';
+  ref: string;
+  titel: string;
+  untertitel: string;
+  datum: string;
+  /** Nur bei Vorlagen: Art aus der Vorlage selbst, damit die Trefferzeile ohne Aktenzeichen auskommt */
+  vorlagenart?: string | null;
+};
 
 export type Gemerkt = { ref: string; art: string; titel: string; untertitel: string | null; body: string | null; created_at: string };
 
@@ -118,6 +128,15 @@ export function sitzungenVergangen(body: string, grenze = 100): Promise<SitzungZ
   );
 }
 
+/** Sitzungen, deren Unterlagen jemand offline gespeichert hat; kommende zuerst. */
+export const sitzungenOffline = () =>
+  alle<SitzungZeile>(
+    `SELECT m.*, (SELECT COUNT(*) FROM agenda_item a WHERE a.meeting = m.id) AS tops FROM meeting m
+     WHERE m.offline = 1 ORDER BY CASE WHEN m.start >= ? THEN 0 ELSE 1 END, CASE WHEN m.start >= ? THEN m.start END, m.start DESC`,
+    heuteIso(),
+    heuteIso(),
+  );
+
 export const sitzung = (id: string) => eins<SitzungZeile>('SELECT * FROM meeting WHERE id = ?', id);
 
 export const sitzungsJson = (z: SitzungZeile) => JSON.parse(z.json) as OParlMeeting;
@@ -136,6 +155,7 @@ export function tagesordnung(meeting: string): Promise<TopZeile[]> {
 export const top = (id: string) =>
   eins<TopZeile & { meeting_name: string | null; meeting_start: string | null }>(
     `SELECT a.*, p.id AS paper_id, p.reference AS paper_reference, p.name AS paper_name,
+            p.paper_type AS paper_type, p.date AS paper_date,
             m.name AS meeting_name, m.start AS meeting_start
      FROM agenda_item a
      JOIN meeting m ON m.id = a.meeting
@@ -256,16 +276,32 @@ export function ftsAusdruck(text: string): string | null {
 }
 
 export async function suchen(q: string, body: string | null, grenze = 60): Promise<Treffer[]> {
+  const treffer = await trefferSuchen(q, body, grenze);
+  // Das Aktenzeichen steht im Suchindex (damit „V/0525“ trifft), angezeigt werden aber nur Art und Datum
+  const vorlagen = treffer.filter((t) => t.art === 'vorlage').map((t) => t.ref);
+  if (!vorlagen.length) return treffer;
+  const arten = await alle<{ id: string; paper_type: string | null }>(
+    `SELECT id, paper_type FROM paper WHERE id IN (${vorlagen.map(() => '?').join(',')})`,
+    ...vorlagen,
+  );
+  const nachId = new Map(arten.map((a) => [a.id, a.paper_type]));
+  return treffer.map((t) => (t.art === 'vorlage' ? { ...t, vorlagenart: nachId.get(t.ref) ?? null } : t));
+}
+
+async function trefferSuchen(q: string, body: string | null, grenze: number): Promise<Treffer[]> {
   const text = q.trim();
   if (text.length < 2) return [];
   const bodyFilter = body ? 'AND body = ?' : '';
   const ausdruck = ftsAusdruck(text);
   if (hatVolltext() && ausdruck) {
     return alle<Treffer>(
+      // Treffer im Titel zuerst und davon die neueren; die übrigen nach Relevanz (bm25: Titel 8, Untertitel 3, Text 1)
       `SELECT art, ref, titel, untertitel, datum FROM suche WHERE suche MATCH ? ${bodyFilter}
-       ORDER BY bm25(suche, 8.0, 3.0, 1.0), datum DESC LIMIT ?`,
+       ORDER BY CASE WHEN titel LIKE ? THEN 0 ELSE 1 END, CASE WHEN titel LIKE ? THEN datum END DESC, bm25(suche, 8.0, 3.0, 1.0), datum DESC LIMIT ?`,
       ausdruck,
       ...(body ? [body] : []),
+      `%${text.replace(/[%_]/g, '')}%`,
+      `%${text.replace(/[%_]/g, '')}%`,
       grenze,
     );
   }
@@ -365,6 +401,39 @@ export async function aufgabeLokalSetzen(id: string, erledigt: boolean): Promise
   a.status = erledigt ? 'done' : 'in_progress';
   a.erledigt_am = erledigt ? new Date().toISOString() : null;
   await ausfuehren("UPDATE work_item SET json = ? WHERE art = 'aufgabe' AND id = ?", JSON.stringify(a), id);
+  melden('work_item');
+}
+
+/** Felder einer Aufgabe lokal ändern, bis der Befehl gesendet und der nächste Abgleich da ist */
+export async function aufgabeLokalAendern(id: string, felder: Partial<WorkAufgabe>): Promise<void> {
+  const z = await eins<{ json: string }>("SELECT json FROM work_item WHERE art = 'aufgabe' AND id = ?", id);
+  if (!z) return;
+  const a = { ...(JSON.parse(z.json) as WorkAufgabe), ...felder };
+  a.erledigt = a.status === 'done';
+  await ausfuehren(
+    "UPDATE work_item SET json = ?, sortierung = ? WHERE art = 'aufgabe' AND id = ?",
+    JSON.stringify(a),
+    a.faellig_am ?? '9999',
+    id,
+  );
+  melden('work_item');
+}
+
+/** Neue Aufgabe als Platzhalter (Kennung `neu:…`); der Abgleich nach dem Senden ersetzt sie durch die echte. */
+export async function aufgabeLokalNeu(org: string, id: string, a: Omit<WorkAufgabe, 'id'>): Promise<void> {
+  await ausfuehren(
+    'INSERT OR REPLACE INTO work_item (art, id, org, sortierung, json) VALUES (?, ?, ?, ?, ?)',
+    'aufgabe',
+    id,
+    org,
+    a.faellig_am ?? '9999',
+    JSON.stringify({ ...a, id }),
+  );
+  melden('work_item');
+}
+
+export async function aufgabeLokalLoeschen(id: string): Promise<void> {
+  await ausfuehren("DELETE FROM work_item WHERE art = 'aufgabe' AND id = ?", id);
   melden('work_item');
 }
 

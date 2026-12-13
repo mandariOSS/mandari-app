@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 WURZEL = Path(__file__).resolve().parent.parent
 SCHRIFT = WURZEL / "node_modules" / "@expo-google-fonts" / "inter"
-ZIEL = WURZEL / "store" / "screenshots" / "play-grafik.png"
+ZIEL = WURZEL / "fastlane" / "metadata" / "android" / "en-US" / "images" / "featureGraphic.png"
 
 BREITE, HOEHE = 1024, 500
 INDIGO = (79, 70, 229)

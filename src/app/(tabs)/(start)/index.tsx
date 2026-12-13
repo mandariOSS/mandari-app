@@ -13,13 +13,14 @@ import {
   aufgaben,
   fraktionssitzungenKommend,
   gefolgteGremien,
+  gemerkt,
   sitzungenKommend,
   termineKommend,
   vorlagen,
 } from '@/data/repo';
 import { Bereichsfarbe, useFensterklasse } from '@/design/theme';
 import { uhrzeit, wann, zuDatum } from '@/lib/format';
-import { zuFraktionssitzung, zuSitzung, zuTermin, zuVorlage } from '@/navigation/wege';
+import { zuFraktionssitzung, zuSitzung, zuTermin, zuTreffer, zuVorlage } from '@/navigation/wege';
 import { AufgabenZeile, SchreibHinweis } from '@/screens/work';
 import { Datenstand } from '@/screens/status';
 import { SitzungsZeile, VorlagenZeile } from '@/screens/teile';
@@ -27,6 +28,8 @@ import { useAbgleich } from '@/sync/abgleich';
 import { Abschnitt, Kalenderblatt, Laden, Leer } from '@/ui/bausteine';
 import { Zeile } from '@/ui/liste';
 import { Nebeneinander, Seite } from '@/ui/seite';
+
+const MERK_ART: Record<string, string> = { sitzung: 'Sitzung', vorlage: 'Vorlage', top: 'Tagesordnungspunkt' };
 
 export default function Start() {
   const { rand, klasse } = useFensterklasse();
@@ -44,6 +47,8 @@ export default function Start() {
   const anmeldung = useAnmeldung();
   const workDa = useKv('work.verfuegbar') === '1' && !!anmeldung.lesen;
 
+  const merk = (useAbfrage(gemerkt, ['bookmark'], []).daten ?? []).filter((m) => m.art !== 'gremium');
+
   const leer = !sitzungen.daten?.length && !neue.length;
   const sitzungsAbschnitt = (
     <Abschnitt
@@ -58,10 +63,26 @@ export default function Start() {
         <Zeile titel="Keine angekündigten Sitzungen" untertitel={nurGefolgte.length ? 'in den Gremien, denen du folgst' : null} einzug={rand} />
       )}
       {!nurGefolgte.length ? (
-        <Zeile titel="Gremien auswählen" untertitel="Folge den Gremien, die dich interessieren" onPress={() => router.push('/gremien')} ohneLinie einzug={rand} />
+        <Zeile titel="Gremien auswählen" untertitel="Folge den Gremien, die dich interessieren" onPress={() => router.push('/gremien')} ohneLinie einzug={rand} pfeil />
       ) : null}
     </Abschnitt>
   );
+  const merkAbschnitt = merk.length ? (
+    <Abschnitt titel="Gemerkt" aktion={merk.length > 3 ? { titel: 'Alle', onPress: () => router.push('/gemerkt') } : undefined}>
+      {merk.slice(0, 3).map((m, i) => (
+        <Zeile
+          key={m.ref}
+          titel={m.titel}
+          untertitel={[MERK_ART[m.art] ?? null, m.untertitel].filter(Boolean).join(', ') || null}
+          onPress={() => zuTreffer(m.art, m.ref)}
+          ohneLinie={i === Math.min(merk.length, 3) - 1}
+          einzug={rand}
+          titelZeilen={2}
+          untertitelZeilen={1}
+        />
+      ))}
+    </Abschnitt>
+  ) : null;
   const vorlagenAbschnitt = neue.length ? (
     <Abschnitt titel="Neue Vorlagen" aktion={{ titel: 'Alle', onPress: () => router.navigate('/(tabs)/(vorgaenge)/vorgaenge') }}>
       {neue.map((v, i) => (
@@ -88,12 +109,18 @@ export default function Start() {
                 {sitzungsAbschnitt}
               </View>
             }
-            rechts={vorlagenAbschnitt}
+            rechts={
+              <View>
+                {merkAbschnitt}
+                {vorlagenAbschnitt}
+              </View>
+            }
           />
         ) : (
           <View>
             {workDa ? <Mandat /> : null}
             {sitzungsAbschnitt}
+            {merkAbschnitt}
             {vorlagenAbschnitt}
           </View>
         )}

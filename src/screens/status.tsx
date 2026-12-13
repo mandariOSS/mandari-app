@@ -13,9 +13,9 @@ export function Datenstand() {
   const { laeuft, text, fehler, online, abgleichen } = useAbgleich();
   const zuletzt = useKv('abgleich.zuletzt');
   return (
-    <View style={{ paddingHorizontal: rand, paddingTop: abstand[2], gap: abstand[3] }}>
+    <View style={{ paddingHorizontal: rand + 4, paddingTop: abstand[1], gap: abstand[3] }}>
       {laeuft ? (
-        <StatusPunkt ton="akzent" text={text ? `Abgleich: ${text}` : 'Abgleich läuft'} />
+        <StatusPunkt ton="akzent" text={text ? `Abgleich ${text}` : 'Abgleich läuft'} />
       ) : online ? (
         <StatusPunkt ton="neutral" text={`Stand ${vorZeit(zuletzt)}`} />
       ) : (

@@ -14,6 +14,8 @@ export const zuDokument = (id: string) => router.push({ pathname: '/dokument/[id
 export const zuFraktionssitzung = (id: string) => router.push({ pathname: '/fraktionssitzung/[id]', params: { id } });
 export const zuTermin = (id: string) => router.push({ pathname: '/termin/[id]', params: { id } });
 export const zuAntrag = (id: string) => router.push({ pathname: '/antrag/[id]', params: { id } });
+export const zuAufgabe = (id: string) => router.push({ pathname: '/aufgabe/[id]', params: { id } });
+export const zuNeuerAufgabe = () => router.push('/aufgabe/bearbeiten');
 
 export function zuTreffer(art: string, ref: string) {
   if (art === 'sitzung') zuSitzung(ref);

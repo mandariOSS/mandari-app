@@ -1,0 +1,48 @@
+# Entwurf des Bauplans für F-Droid. Eingereicht wird er als metadata/de.mandari.app.yml per Merge Request bei
+# https://gitlab.com/fdroid/fdroiddata (Ablauf: docs/RELEASE.md, Abschnitt F-Droid). Die Prüfer von F-Droid
+# passen solche Pläne erfahrungsgemäß noch an; offene Punkte stehen als „OFFEN“ in den Kommentaren.
+
+Categories:
+  - Reading
+  - Internet
+License: AGPL-3.0-or-later
+WebSite: https://mandari.de
+SourceCode: https://github.com/mandariOSS/mandari-app
+IssueTracker: https://github.com/mandariOSS/mandari-app/issues
+Changelog: https://github.com/mandariOSS/mandari-app/blob/main/CHANGELOG.md
+
+AutoName: mandari
+
+RepoType: git
+Repo: https://github.com/mandariOSS/mandari-app.git
+
+Builds:
+  - versionName: 1.1.0
+    versionCode: 10100
+    commit: v1.1.0
+    sudo:
+      - apt-get update
+      - apt-get install -y curl xz-utils
+      # Expo 58 braucht Node 22.13 oder neuer. OFFEN: Version und Prüfsumme beim Einreichen eintragen.
+      - curl -Lo /tmp/node.tar.xz https://nodejs.org/dist/v24.13.0/node-v24.13.0-linux-x64.tar.xz
+      - echo "PRUEFSUMME  /tmp/node.tar.xz" | sha256sum -c -
+      - tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
+    init: npm ci --ignore-scripts
+    # Die Expo-Module baut die App aus dem Quelltext (package.json: expo.autolinking.android.buildFromSource),
+    # die mitgelieferten AAR-Dateien in node_modules werden also nicht gebraucht und dürfen weg.
+    scandelete:
+      - node_modules
+    # OFFEN: hermesc (Hermes-Compiler) liegt in node_modules/hermes-compiler nur als fertiges Programm vor. Der
+    # Scanner löscht es; es muss aus dem passenden Stand von https://github.com/facebook/hermes gebaut und an
+    # dieselbe Stelle gelegt werden (srclib + prebuild), wie bei anderen React-Native-Apps in fdroiddata.
+    build:
+      - npx expo prebuild --platform android --no-install
+      - cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+    output: android/app/build/outputs/apk/release/app-release-unsigned.apk
+    ndk: 27.1.12297006
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v\d+\.\d+\.\d+$
+UpdateCheckData: app.config.ts|const VERSION_CODE = (\d+);|.|const VERSION = '([\d.]+)';
+CurrentVersion: 1.1.0
+CurrentVersionCode: 10100
