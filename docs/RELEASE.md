@@ -72,8 +72,9 @@ Aufnahme:
    Freiwilliger den Plan. Oder schneller: https://gitlab.com/fdroid/fdroiddata forken,
    [store/fdroid/de.mandari.app.yml](../store/fdroid/de.mandari.app.yml) als `metadata/de.mandari.app.yml` hinzufügen
    und einen Merge Request stellen. Die Pipeline baut die App dort probeweise.
-3. Fragen der Prüfer beantworten. Bei React Native ist meist der Hermes-Compiler der offene Punkt, er muss aus dem
-   Quelltext gebaut werden.
+3. Fragen der Prüfer beantworten und Fehler der Pipeline im Merge Request beheben. Den fertigen Hermes-Compiler
+   behalten auch Jitsi Meet und Joplin in fdroiddata (`scanignore`); falls die Prüfer einen Bau aus dem Quelltext
+   verlangen, kommt er als srclib aus https://github.com/facebook/hermes dazu.
 4. Nach der Aufnahme erkennt F-Droid neue Versionen an den Tags `vX.Y.Z` und liest Version und `VERSION_CODE` aus
    `app.config.ts` (`UpdateCheckData`). Bis eine Version im F-Droid-Katalog steht, vergehen nach dem Tag einige Tage.
 
