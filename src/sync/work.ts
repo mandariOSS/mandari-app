@@ -61,10 +61,13 @@ export async function workAbgleichen(einstieg: string): Promise<'ok' | 'abgemeld
       sitzungen.slice(0, 5).map((s) => fraktionssitzungLesen(s.adresse, t).catch(() => s)),
     );
     await transaktion(async (d) => {
+      // Einzelheiten einer Aufgabe (Checkliste, Zuständige) kommen nicht mit der Liste: bis zum nächsten Öffnen behalten
+      const vorher = await d.getAllAsync<{ id: string; json: string }>("SELECT id, json FROM work_item WHERE org = ? AND art = 'aufgabe'", [o.kurzname]);
+      const details = new Map(vorher.map((z) => [z.id, aufgabenDetails(JSON.parse(z.json) as Record<string, unknown>)]));
       await d.runAsync('DELETE FROM work_item WHERE org = ?', [o.kurzname]);
       const rein = (art: WorkArt, id: string, sortierung: string | null, json: unknown) =>
         d.runAsync('INSERT OR REPLACE INTO work_item (art, id, org, sortierung, json) VALUES (?, ?, ?, ?, ?)', [art, id, o.kurzname, sortierung, JSON.stringify(json)]);
-      for (const a of aufgaben) await rein('aufgabe', a.id, a.faellig_am ?? '9999', a);
+      for (const a of aufgaben) await rein('aufgabe', a.id, a.faellig_am ?? '9999', { ...details.get(a.id), ...a });
       for (const s of [...mitTo, ...sitzungen.slice(5), ...vergangen]) await rein('fraktionssitzung', s.id, s.beginn, s);
       for (const x of termine) await rein('termin', x.id, x.beginn, x);
       for (const x of antraege) await rein('antrag', x.id, x.geaendert_am, x);
@@ -73,6 +76,13 @@ export async function workAbgleichen(einstieg: string): Promise<'ok' | 'abgemeld
   await kvSchreiben('work.stand', jetzt);
   melden('work_item');
   return 'ok';
+}
+
+const DETAILS = ['checkliste', 'zustaendige', 'antrag', 'fraktionssitzung', 'web', 'erstellt_am'] as const;
+
+/** Felder, die nur der Einzelabruf einer Aufgabe liefert */
+export function aufgabenDetails(alt: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(DETAILS.filter((k) => k in alt).map((k) => [k, alt[k]]));
 }
 
 function leerBei403<T>(e: unknown): T[] {
