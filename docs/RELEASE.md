@@ -79,5 +79,17 @@ Aufnahme:
 
 IzzyOnDroid (eigene Quelle in F-Droid-Apps wie Neo Store oder Droid-ify) übernimmt statt eines eigenen Baus die
 signierte APK aus den GitHub-Veröffentlichungen und ist deshalb in wenigen Tagen erreichbar. Antrag als Issue unter
-https://gitlab.com/IzzyOnDroid/repo. Die Grenze liegt dort bei etwa 30 MB je APK; die APK mit zwei Architekturen ist
-größer, darüber muss man mit IzzyOnDroid sprechen oder je Architektur eine APK bauen.
+https://gitlab.com/IzzyOnDroid/repo. Die Grenze liegt dort bei etwa 30 MB je APK; die APK mit beiden Architekturen
+hat seit 1.1.1 rund 24 MB.
+
+## Größe der APK
+
+Die APK soll unter 30 MB bleiben (Grenze bei IzzyOnDroid). Was sie klein hält:
+
+- Native Bibliotheken liegen komprimiert im APK (`useLegacyPackaging` in `app.config.ts`).
+- Icons kommen einzeln aus `src/ui/icons.ts`, Inter-Schnitte einzeln; ESLint verbietet die Paketeinstiege, die alle
+  1.700 Icons oder alle 18 Schnitte mitbrächten.
+- Tab-Symbole unter Android sind Vektorgrafiken aus Lucide, keine Symbolschrift.
+- Nur Pakete, die der Code nutzt: Ein Expo-Paket bringt seinen nativen Teil für jede Architektur mit, auch ungenutzt.
+
+Prüfen: Probebau von Hand starten (Actions, „Release“, „Run workflow“), die APK aus den Artefakten des Laufs laden.

@@ -6,6 +6,8 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 
 ## Unveröffentlicht
 
+- Deutlich kleiner: rund 24 statt 61 MB zum Herunterladen
+
 ## 1.1.0 – 13.12.2026
 
 - Aufgaben öffnen, bearbeiten, neu anlegen und löschen
