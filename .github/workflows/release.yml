@@ -1,73 +1,194 @@
-# Baut zu jedem Tag vX.Y.Z die Android-App, eine APK je Prozessorarchitektur, signiert sie mit dem Release-Schlüssel
-# und legt einen Entwurf der Veröffentlichung an. Veröffentlicht wird der Entwurf von Hand (docs/RELEASE.md).
+# Baut die Android-App genau wie F-Droid, prüft sie und veröffentlicht sie zu jedem Tag vX.Y.Z (docs/RELEASE.md).
 #
-# Gebaut wird genau wie bei F-Droid (scripts/fdroid-bau.sh): im Bauserver-Abbild von F-Droid, mit fdroidserver und
-# unserem Bauplan. Dadurch sind unsere APKs Byte für Byte gleich mit denen von F-Droid, und F-Droid verteilt sie mit
-# unserer Signatur (Reproducible Builds). Von Hand gestartet ist es ein Probebau: bauen, aber nicht signieren und nichts
-# veröffentlichen; die unsignierten APKs und der Bauplan bleiben eine Woche als Artefakt am Lauf.
-name: Release
+# - Bauen: im Bauserver-Abbild von F-Droid mit fdroidserver und unserem Bauplan (scripts/fdroid-bau.sh), eine APK je
+#   Prozessorarchitektur, beide gleichzeitig. Dadurch sind unsere APKs Byte für Byte gleich mit denen von F-Droid, und
+#   F-Droid verteilt sie mit unserer Signatur (Reproducible Builds).
+# - F-Droid-Prüfung: der Bauplan durchläuft die Prüfungen der Pipeline von fdroiddata und wird mit dem Plan verglichen,
+#   der dort steht (scripts/fdroid-pruefung.sh).
+# - Rauchtest: die arm64-APK startet im Emulator und darf nicht abstürzen (scripts/rauchtest.sh).
+# - Veröffentlichen, nur zu einem Tag und nur wenn alles grün ist: signieren, gegen den Bau prüfen, auf GitHub
+#   veröffentlichen. Von dort holen F-Droid (zum Vergleich) und IzzyOnDroid die APKs.
+#
+# Ohne Tag ist es ein Probebau, der nichts signiert und nichts veröffentlicht: auf dev bei Änderungen am Code, bei Pull
+# Requests, montags auf dem Standardzweig (fängt Änderungen am Bauserver von F-Droid ab) und von Hand. Die
+# unsignierten APKs bleiben eine Woche als Artefakt am Lauf.
+name: Android
 
 on:
   push:
     tags: ['v*.*.*']
+    branches: [dev]
+    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'store/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'store/**']
+  schedule:
+    - cron: '23 5 * * 1'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  EXPO_NO_TELEMETRY: 1
+  # Bei Pull Requests der Stand des Zweigs, nicht der Probe-Merge: Den muss fdroidserver aus GitHub holen können.
+  COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
-  android:
+  vorbereiten:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    env:
-      EXPO_NO_TELEMETRY: 1
+    timeout-minutes: 15
+    outputs:
+      apks: ${{ steps.bauplan.outputs.apks }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
-
       - run: npm ci
       - name: Version und Tag prüfen
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then node scripts/release.mjs --pruefen --tag "$GITHUB_REF_NAME"
           else node scripts/release.mjs --pruefen; fi
       - run: npx jest --ci
-
-      - name: Bauplan für diesen Commit
+      - name: Baupläne für diesen Commit
+        id: bauplan
         run: |
-          node scripts/release.mjs --fdroid "$GITHUB_SHA" --ohne-vergleich > de.mandari.app.yml
-          cat de.mandari.app.yml
-          echo "CODES=$(node scripts/release.mjs --codes)" >> "$GITHUB_ENV"
+          mkdir -p bauplan
+          # zum Bauen ohne Vergleich (die signierten APKs gibt es noch nicht), für fdroiddata mit
+          node scripts/release.mjs --fdroid "$COMMIT" --ohne-vergleich > bauplan/bau.yml
+          node scripts/release.mjs --fdroid "$COMMIT" > bauplan/fdroiddata.yml
+          cat bauplan/fdroiddata.yml
+          echo "apks=$(node scripts/release.mjs --apks)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bauplan
+          path: bauplan/
+          retention-days: 7
 
+  fdroid-pruefen:
+    name: F-Droid-Prüfung
+    needs: vorbereiten
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: actions/download-artifact@v5
+        with:
+          name: bauplan
+          path: bauplan
+      - name: Prüfungen wie in fdroiddata
+        run: |
+          docker run --rm -v "$PWD:/work" debian:trixie-slim \
+            bash /work/scripts/fdroid-pruefung.sh /work/bauplan/fdroiddata.yml /work/ergebnis \
+            ${{ github.ref_type == 'tag' && '--checkupdates' || '' }}
+      - name: Abgleich mit dem Bauplan in fdroiddata
+        run: |
+          if [ -s ergebnis/abweichung.diff ]; then
+            echo "::warning title=F-Droid-Bauplan::Unser Bauplan weicht von dem in fdroiddata ab. F-Droid baut neue Versionen mit seinem Plan weiter; der neue gehört per Merge Request nach fdroiddata (docs/RELEASE.md)."
+            { echo '### F-Droid-Bauplan weicht von fdroiddata ab'; echo; echo '```diff'; cat ergebnis/abweichung.diff; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  bauen:
+    name: Bauen ${{ matrix.apk.abi }}
+    needs: vorbereiten
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        apk: ${{ fromJSON(needs.vorbereiten.outputs.apks) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: actions/download-artifact@v5
+        with:
+          name: bauplan
+          path: bauplan
       - name: Platz schaffen
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           df -h /
-
       - name: Bauen wie F-Droid
         run: |
           mkdir -p ausgabe
           docker run --rm -e ANDROID_HOME=/opt/android-sdk -v "$PWD:/work" \
             registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie \
-            bash /work/scripts/fdroid-bau.sh /work/de.mandari.app.yml /work/ausgabe $CODES
+            bash /work/scripts/fdroid-bau.sh /work/bauplan/bau.yml /work/ausgabe ${{ matrix.apk.code }}
           ls -l ausgabe
-
-      - name: Probebau aufbewahren
-        if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v5
         with:
-          name: mandari-probebau-unsigniert
-          path: |
-            ausgabe/*.apk
-            de.mandari.app.yml
+          name: apk-${{ matrix.apk.abi }}
+          path: ausgabe/*.apk
           retention-days: 7
           compression-level: 0
 
+  rauchtest:
+    name: Rauchtest
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: actions/download-artifact@v5
+        with:
+          name: apk-arm64-v8a
+          path: apk
+      - name: KVM für den Emulator freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Mit Wegwerfschlüssel signieren
+        run: |
+          werkzeuge="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -storepass rauchtest -alias test \
+            -keyalg RSA -keysize 2048 -validity 2 -dname CN=Rauchtest
+          "$werkzeuge/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:rauchtest --out rauchtest.apk apk/*.apk
+      # x86_64-Abbild ab Android 11 übersetzt ARM-Code, so läuft die arm64-APK aus dem Bau unverändert
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/rauchtest.sh rauchtest.apk rauchtest
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: rauchtest
+          path: rauchtest/
+          retention-days: 7
+
+  veroeffentlichen:
+    name: Veröffentlichen
+    if: github.ref_type == 'tag'
+    needs: [vorbereiten, fdroid-pruefen, bauen, rauchtest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: apk-*
+          path: ausgabe
+          merge-multiple: true
       - name: Signieren
-        if: github.ref_type == 'tag'
         env:
+          APKS: ${{ needs.vorbereiten.outputs.apks }}
           SCHLUESSEL: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           SCHLUESSEL_PASSWORT: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
           SCHLUESSEL_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -81,11 +202,10 @@ jobs:
           export PATH="$werkzeuge:$PATH"
           pipx install apksigcopier
           printf '%s' "$SCHLUESSEL" | base64 -d > "$RUNNER_TEMP/release.jks"
-          read -r -a codes <<< "$CODES"
-          abis=(armeabi-v7a arm64-v8a)
-          for i in "${!codes[@]}"; do
-            roh="ausgabe/de.mandari.app_${codes[$i]}.apk"
-            fertig="mandari-$version-${abis[$i]}.apk"
+          jq -r '.[] | "\(.abi) \(.code)"' <<< "$APKS" > "$RUNNER_TEMP/apks.txt"
+          while read -r abi code; do
+            roh="ausgabe/de.mandari.app_$code.apk"
+            fertig="mandari-$version-$abi.apk"
             # ohne zipalign und mit der Ausrichtung aus dem Bau: Die signierte APK darf sich nur um die Signatur vom
             # Bau unterscheiden, sonst kann F-Droid unsere Signatur nicht auf seinen Bau übertragen.
             apksigner sign --alignment-preserved --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$SCHLUESSEL_ALIAS" \
@@ -93,15 +213,15 @@ jobs:
             apksigner verify --print-certs "$fertig" | grep -i 'SHA-256'
             # dieselbe Probe wie bei F-Droid: Signatur auf den unsignierten Bau übertragen und prüfen
             apksigcopier compare --unsigned "$fertig" "$roh"
-          done
+          done < "$RUNNER_TEMP/apks.txt"
           rm -f "$RUNNER_TEMP/release.jks"
-
-      - name: Entwurf der Veröffentlichung anlegen
-        if: github.ref_type == 'tag'
+      - name: Auf GitHub veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           sha256sum mandari-*.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
           node scripts/release.mjs --notizen > notizen.md
-          gh release create "$GITHUB_REF_NAME" --draft --title "mandari App $version" --notes-file notizen.md mandari-*.apk SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "mandari App $version" \
+            --notes-file notizen.md mandari-*.apk SHA256SUMS.txt
