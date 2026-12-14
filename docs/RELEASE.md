@@ -124,7 +124,7 @@ Prüfen ohne Veröffentlichung: Die SHA-256-Summen der unsignierten APKs eines P
 mit dem Bau der F-Droid-Pipeline für denselben Commit vergleichen (Artefakt `tmp/de.mandari.app_<versionCode>.apk`).
 
 Vor dem Veröffentlichen startet ein Rauchtest ([scripts/rauchtest.sh](../scripts/rauchtest.sh)) die arm64-APK aus
-dem Bau im Emulator (Android 11, x86_64 mit ARM-Übersetzung) und prüft, dass sie nach 30 Sekunden noch läuft und nicht
+dem Bau im Emulator (Android 15, x86_64 mit ARM-Übersetzung) und prüft, dass sie nach 30 Sekunden noch läuft und nicht
 abgestürzt ist. Bildschirmfoto, Oberfläche und Log liegen im Artefakt `rauchtest`.
 
 IzzyOnDroid (eigene Quelle in F-Droid-Apps wie Neo Store oder Droid-ify) übernimmt statt eines eigenen Baus die
