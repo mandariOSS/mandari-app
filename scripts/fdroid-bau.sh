@@ -7,7 +7,7 @@
 #
 # Aufruf im Container (docker run … bash /work/scripts/fdroid-bau.sh …):
 #   fdroid-bau.sh <bauplan.yml> <ausgabeordner> <versionCode> [<versionCode> …]
-# Ergebnis: <ausgabeordner>/de.mandari.app_<versionCode>.apk, unsigniert.
+# Ergebnis: <ausgabeordner>/de.mandari.app_<versionCode>.apk, unsigniert. Den Bauplan selbst prüft fdroid-pruefung.sh.
 set -euxo pipefail
 
 bauplan=$1
@@ -52,11 +52,6 @@ als_vagrant() {
     env HOME="$home_vagrant" \
     "$@"
 }
-
-# Formatprüfung wie der Auftrag „fdroid rewritemeta“ von fdroiddata: Der Bauplan muss so bleiben, wie fdroidserver ihn
-# selbst schreiben würde, sonst wird der Antrag dort rot.
-als_vagrant fdroid rewritemeta de.mandari.app
-diff -u "$bauplan" "$home_vagrant/metadata/de.mandari.app.yml"
 
 for code in "$@"; do
   # `fdroid build --on-server` braucht sudo für den sudo-Abschnitt und entfernt es danach wieder
