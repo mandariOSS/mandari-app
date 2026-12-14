@@ -10,6 +10,11 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 - Fraktionssitzungen zeigen deine bisherige Zu- oder Absage
 - Beim Anlegen und Bearbeiten einer Aufgabe wählst du, wer zuständig ist (mit mandari ab 0.16)
 
+## 1.1.2 – 14.12.2026
+
+- Noch kleiner: eine eigene APK je Gerätetyp, rund 16 statt 24 MB
+- Gleich gebaut wie bei F-Droid: Die APK von GitHub und die von F-Droid sind identisch, Updates passen zueinander
+
 ## 1.1.1 – 13.12.2026
 
 - Deutlich kleiner: rund 24 statt 61 MB zum Herunterladen
