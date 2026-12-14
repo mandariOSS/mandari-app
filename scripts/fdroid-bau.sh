@@ -53,6 +53,11 @@ als_vagrant() {
     "$@"
 }
 
+# Formatprüfung wie der Auftrag „fdroid rewritemeta“ von fdroiddata: Der Bauplan muss so bleiben, wie fdroidserver ihn
+# selbst schreiben würde, sonst wird der Antrag dort rot.
+als_vagrant fdroid rewritemeta de.mandari.app
+diff -u "$bauplan" "$home_vagrant/metadata/de.mandari.app.yml"
+
 for code in "$@"; do
   # `fdroid build --on-server` braucht sudo für den sudo-Abschnitt und entfernt es danach wieder
   apt-get install -qy sudo
