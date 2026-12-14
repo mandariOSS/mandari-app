@@ -149,6 +149,19 @@ const SCHLUESSEL_SHA256 = 'c0d760b4606f8d748dc557eeaf08aa5ea8c1b6e354d9bc6ec3acc
  * React Native sind Jitsi Meet (org.jitsi.meet) und Joplin (net.cozic.joplin): Node aus Debian forky, der fertige
  * Hermes-Compiler bleibt (scanignore), übrige Fremdbinärdateien in node_modules werden gelöscht.
  */
+/**
+ * Was der Scanner von F-Droid behalten soll. Der Hermes-Compiler übersetzt beim Bau das JavaScript (wie bei Jitsi Meet
+ * und Joplin). Die Gradle-Dateien nennen alte oder lokale Maven-Quellen (`node_modules/react-native/android`,
+ * `mavenLocal`), die der Bau nicht nutzt; ohne scanignore löschte der Scanner die ganze Datei, und das Modul fehlte.
+ */
+const SCANIGNORE = [
+  'node_modules/hermes-compiler/hermesc/linux64-bin/hermesc',
+  'node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle',
+  'node_modules/react-native-safe-area-context/android/build.gradle',
+  'node_modules/react-native-screens/android/build.gradle',
+  'node_modules/react-native-svg/android/build.gradle',
+];
+
 function fdroid(commit, mitVergleich) {
   if (!/^[0-9a-f]{40}$/.test(commit ?? '')) throw new Error('--fdroid braucht den vollen Commit-Hash (40 Zeichen)');
   const { version, versionCode } = stand();
@@ -170,10 +183,9 @@ function fdroid(commit, mitVergleich) {
       "      - sdkmanager 'cmake;3.22.1'",
       '      - npx expo prebuild --platform android --no-install',
       '    scanignore:',
-      '      - node_modules/hermes-compiler/hermesc/linux64-bin/hermesc',
+      ...SCANIGNORE.map((pfad) => `      - ${pfad}`),
       '    scandelete:',
       '      - node_modules',
-      '      - android/gradle/wrapper',
       '    build:',
       '      - cd android',
       `      - gradle assembleRelease -PreactNativeArchitectures=${abi}`,
