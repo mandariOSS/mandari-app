@@ -2,10 +2,14 @@
 //
 //   node scripts/release.mjs 1.2.0            Version erhöhen: app.config.ts, package.json, package-lock.json;
 //                                             „Unveröffentlicht“ in CHANGELOG.md wird zur Version; die Änderungen
-//                                             gehen nach fastlane/…/changelogs/<versionCode>.txt (F-Droid)
+//                                             gehen nach fastlane/…/changelogs/<versionCode>.txt, je Architektur (F-Droid)
 //   node scripts/release.mjs --pruefen        Stimmen Version, Änderungsliste und Store-Texte? (CI)
 //   node scripts/release.mjs --pruefen --tag v1.2.0   dazu: passt der Git-Tag zur Version?
 //   node scripts/release.mjs --notizen        Text der aktuellen Version für die GitHub-Veröffentlichung
+//   node scripts/release.mjs --fdroid <commit> [--ohne-vergleich]
+//                                             F-Droid-Bauplan (metadata/de.mandari.app.yml) für diesen Commit; ohne
+//                                             --ohne-vergleich prüft F-Droid gegen unsere signierten APKs
+//   node scripts/release.mjs --codes          versionCodes der APKs je Architektur, durch Leerzeichen getrennt
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const wurzel = new URL('../', import.meta.url);
@@ -20,6 +24,17 @@ const code = (version) => {
   const [major, minor, patch] = version.split('.').map(Number);
   return major * 10000 + minor * 100 + patch;
 };
+
+/**
+ * Die APKs, die wir und F-Droid bauen: eine je Architektur, versionCode = VERSION_CODE · 10 + Ziffer (wie
+ * `ARCHITEKTUREN` in app.config.ts). Reihenfolge aufsteigend, so erwartet es F-Droid bei VercodeOperation.
+ */
+const APKS = [
+  { abi: 'armeabi-v7a', ziffer: 1 },
+  { abi: 'arm64-v8a', ziffer: 2 },
+];
+const apkCode = (versionCode, ziffer) => versionCode * 10 + ziffer;
+const ERSTE_VERSION_JE_ARCHITEKTUR = code('1.1.2');
 
 function stand() {
   const konfig = lesen('app.config.ts');
@@ -71,7 +86,7 @@ function erhoehen(neu) {
 
   const ordner = `${METADATEN}de-DE/changelogs/`;
   mkdirSync(datei(ordner), { recursive: true });
-  schreiben(`${ordner}${neuCode}.txt`, fuerFdroid(eintraege));
+  for (const { ziffer } of APKS) schreiben(`${ordner}${apkCode(neuCode, ziffer)}.txt`, fuerFdroid(eintraege));
   console.log(`Version ${neu} (${neuCode}) vorbereitet. Jetzt CHANGELOG.md lesen, dann committen: „Release ${neu}“.`);
 }
 
@@ -87,12 +102,16 @@ function pruefen(tag) {
 
   const eintraege = abschnitt(lesen('CHANGELOG.md'), version);
   if (!eintraege) fehler.push(`CHANGELOG.md hat keinen Abschnitt „## ${version}“`);
-  const aenderungen = `${METADATEN}de-DE/changelogs/${versionCode}.txt`;
-  if (!existsSync(datei(aenderungen))) fehler.push(`${aenderungen} fehlt (node scripts/release.mjs erzeugt sie)`);
-  else {
-    const text = lesen(aenderungen);
-    if (eintraege && text !== fuerFdroid(eintraege)) fehler.push(`${aenderungen} weicht von CHANGELOG.md ab`);
-    if ([...text].length > 500) fehler.push(`${aenderungen} ist länger als 500 Zeichen`);
+  // bis 1.1.1 gab es eine APK für alle Architekturen, mit VERSION_CODE als versionCode
+  const apkCodes = versionCode >= ERSTE_VERSION_JE_ARCHITEKTUR ? APKS.map(({ ziffer }) => apkCode(versionCode, ziffer)) : [versionCode];
+  for (const nummer of apkCodes) {
+    const aenderungen = `${METADATEN}de-DE/changelogs/${nummer}.txt`;
+    if (!existsSync(datei(aenderungen))) fehler.push(`${aenderungen} fehlt (node scripts/release.mjs erzeugt sie)`);
+    else {
+      const text = lesen(aenderungen);
+      if (eintraege && text !== fuerFdroid(eintraege)) fehler.push(`${aenderungen} weicht von CHANGELOG.md ab`);
+      if ([...text].length > 500) fehler.push(`${aenderungen} ist länger als 500 Zeichen`);
+    }
   }
 
   for (const sprache of ['de-DE', 'en-US']) {
@@ -115,18 +134,115 @@ function notizen() {
   const eintraege = abschnitt(lesen('CHANGELOG.md'), version);
   if (!eintraege) throw new Error(`CHANGELOG.md hat keinen Abschnitt „## ${version}“`);
   process.stdout.write(
-    `${eintraege}\n\nDie APK ist für Android ab Version 8. Prüfsumme in SHA256SUMS.txt. ` +
+    `${eintraege}\n\nFür Android ab Version 8. Fast alle Geräte brauchen \`mandari-${version}-arm64-v8a.apk\`, ` +
+      `ältere 32-Bit-Geräte \`mandari-${version}-armeabi-v7a.apk\`. Beide sind Byte für Byte gleich mit dem Bau ` +
+      `von F-Droid (Reproducible Builds). Prüfsummen in SHA256SUMS.txt. ` +
       `Alle Änderungen: [CHANGELOG.md](https://github.com/mandariOSS/mandari-app/blob/main/CHANGELOG.md)\n`,
   );
+}
+
+/** Zertifikat unseres Release-Schlüssels (SHA-256), steht in jeder signierten APK; F-Droid prüft dagegen. */
+const SCHLUESSEL_SHA256 = 'c0d760b4606f8d748dc557eeaf08aa5ea8c1b6e354d9bc6ec3acc231ed96ca1a';
+
+/**
+ * F-Droid-Bauplan im Format von fdroiddata (Feldreihenfolge wie `fdroid rewritemeta`, keine Kommentare). Vorbild für
+ * React Native sind Jitsi Meet (org.jitsi.meet) und Joplin (net.cozic.joplin): Node aus Debian forky, der fertige
+ * Hermes-Compiler bleibt (scanignore), übrige Fremdbinärdateien in node_modules werden gelöscht. Das Gradle-Plugin von
+ * React Native kompiliert mit der Java-Toolchain 17, der Bauserver (Debian trixie) hat nur Java 21: Java 17 kommt aus
+ * bookworm, wie etwa bei tech.mmarca.openvitals.
+ */
+/**
+ * Was der Scanner von F-Droid behalten soll. Der Hermes-Compiler übersetzt beim Bau das JavaScript (wie bei Jitsi Meet
+ * und Joplin). Die Gradle-Dateien nennen alte oder lokale Maven-Quellen (`node_modules/react-native/android`,
+ * `mavenLocal`), die der Bau nicht nutzt; ohne scanignore löschte der Scanner die ganze Datei, und das Modul fehlte.
+ */
+const SCANIGNORE = [
+  'node_modules/hermes-compiler/hermesc/linux64-bin/hermesc',
+  'node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle',
+  'node_modules/react-native-safe-area-context/android/build.gradle',
+  'node_modules/react-native-screens/android/build.gradle',
+  'node_modules/react-native-svg/android/build.gradle',
+];
+
+function fdroid(commit, mitVergleich) {
+  if (!/^[0-9a-f]{40}$/.test(commit ?? '')) throw new Error('--fdroid braucht den vollen Commit-Hash (40 Zeichen)');
+  const { version, versionCode } = stand();
+  const bau = ({ abi, ziffer }) =>
+    [
+      `  - versionName: ${version}`,
+      `    versionCode: ${apkCode(versionCode, ziffer)}`,
+      `    commit: ${commit}`,
+      '    sudo:',
+      '      - echo "deb https://deb.debian.org/debian forky main" > /etc/apt/sources.list.d/forky.list',
+      '      - echo "deb https://deb.debian.org/debian bookworm main" > /etc/apt/sources.list.d/bookworm.list',
+      '      - apt-get update',
+      '      - apt-get install -y -t forky npm',
+      '      - apt-get install -y -t bookworm openjdk-17-jdk-headless',
+      '    init: npm ci',
+      '    output: android/app/build/outputs/apk/release/app-release-unsigned.apk',
+      ...(mitVergleich
+        ? [`    binary: https://github.com/mandariOSS/mandari-app/releases/download/v%v/mandari-%v-${abi}.apk`]
+        : []),
+      '    prebuild:',
+      "      - sdkmanager 'cmake;3.22.1'",
+      '      - npx expo prebuild --platform android --no-install',
+      '    scanignore:',
+      ...SCANIGNORE.map((pfad) => `      - ${pfad}`),
+      '    scandelete:',
+      '      - node_modules',
+      '    build:',
+      '      - cd android',
+      `      - gradle assembleRelease -PreactNativeArchitectures=${abi}`,
+      '    ndk: 27.1.12297006',
+    ].join('\n');
+  const hoechster = apkCode(versionCode, APKS.at(-1).ziffer);
+  process.stdout.write(
+    [
+      'Categories:',
+      '  - Schedule',
+      'License: AGPL-3.0-or-later',
+      'AuthorName: mandari',
+      'WebSite: https://mandari.de',
+      'SourceCode: https://github.com/mandariOSS/mandari-app',
+      'IssueTracker: https://github.com/mandariOSS/mandari-app/issues',
+      'Changelog: https://github.com/mandariOSS/mandari-app/blob/main/CHANGELOG.md',
+      '',
+      'AutoName: mandari',
+      '',
+      'RepoType: git',
+      'Repo: https://github.com/mandariOSS/mandari-app.git',
+      '',
+      'Builds:',
+      APKS.map(bau).join('\n\n'),
+      '',
+      'AllowedAPKSigningKeys: ' + SCHLUESSEL_SHA256,
+      '',
+      'AutoUpdateMode: Version',
+      'UpdateCheckMode: Tags ^v\\d+\\.\\d+\\.\\d+$',
+      'VercodeOperation:',
+      ...APKS.map(({ ziffer }) => `  - 10 * %c + ${ziffer}`),
+      "UpdateCheckData: app.config.ts|const VERSION_CODE = (\\d+);|.|const VERSION = '([\\d.]+)';",
+      `CurrentVersion: ${version}`,
+      `CurrentVersionCode: ${hoechster}`,
+      '',
+    ].join('\n'),
+  );
+}
+
+function codes() {
+  const { versionCode } = stand();
+  process.stdout.write(`${APKS.map(({ ziffer }) => apkCode(versionCode, ziffer)).join(' ')}\n`);
 }
 
 const args = process.argv.slice(2);
 try {
   if (args[0] === '--pruefen') pruefen(args.includes('--tag') ? args[args.indexOf('--tag') + 1] : undefined);
   else if (args[0] === '--notizen') notizen();
+  else if (args[0] === '--fdroid') fdroid(args[1], !args.includes('--ohne-vergleich'));
+  else if (args[0] === '--codes') codes();
   else if (args[0]) erhoehen(args[0]);
   else {
-    console.error('Aufruf: node scripts/release.mjs <version> | --pruefen [--tag vX.Y.Z] | --notizen');
+    console.error('Aufruf: node scripts/release.mjs <version> | --pruefen [--tag vX.Y.Z] | --notizen | --fdroid <commit> | --codes');
     process.exit(2);
   }
 } catch (e) {

@@ -1,7 +1,10 @@
-# Baut zu jedem Tag vX.Y.Z die Android-App (APK), signiert sie mit dem Release-Schlüssel und legt einen
-# Entwurf der Veröffentlichung an. Veröffentlicht wird der Entwurf von Hand (docs/RELEASE.md). Von Hand gestartet
-# ist es ein Probebau: bauen, aber nicht signieren und nichts veröffentlichen; die unsignierte APK bleibt eine Woche
-# als Artefakt am Lauf (etwa um die Größe zu prüfen).
+# Baut zu jedem Tag vX.Y.Z die Android-App, eine APK je Prozessorarchitektur, signiert sie mit dem Release-Schlüssel
+# und legt einen Entwurf der Veröffentlichung an. Veröffentlicht wird der Entwurf von Hand (docs/RELEASE.md).
+#
+# Gebaut wird genau wie bei F-Droid (scripts/fdroid-bau.sh): im Bauserver-Abbild von F-Droid, mit fdroidserver und
+# unserem Bauplan. Dadurch sind unsere APKs Byte für Byte gleich mit denen von F-Droid, und F-Droid verteilt sie mit
+# unserer Signatur (Reproducible Builds). Von Hand gestartet ist es ein Probebau: bauen, aber nicht signieren und nichts
+# veröffentlichen; die unsignierten APKs und der Bauplan bleiben eine Woche als Artefakt am Lauf.
 name: Release
 
 on:
@@ -15,7 +18,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       EXPO_NO_TELEMETRY: 1
     steps:
@@ -24,11 +27,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v5
 
       - run: npm ci
       - name: Version und Tag prüfen
@@ -37,20 +35,33 @@ jobs:
           else node scripts/release.mjs --pruefen; fi
       - run: npx jest --ci
 
-      - name: Android-Projekt erzeugen
-        run: npx expo prebuild --platform android --no-install
-      - name: APK bauen (unsigniert)
-        working-directory: android
+      - name: Bauplan für diesen Commit
         run: |
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
-          ls -l app/build/outputs/apk/release/
+          node scripts/release.mjs --fdroid "$GITHUB_SHA" --ohne-vergleich > de.mandari.app.yml
+          cat de.mandari.app.yml
+          echo "CODES=$(node scripts/release.mjs --codes)" >> "$GITHUB_ENV"
+
+      - name: Platz schaffen
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Bauen wie F-Droid
+        run: |
+          mkdir -p ausgabe
+          docker run --rm -e ANDROID_HOME=/opt/android-sdk -v "$PWD:/work" \
+            registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie \
+            bash /work/scripts/fdroid-bau.sh /work/de.mandari.app.yml /work/ausgabe $CODES
+          ls -l ausgabe
 
       - name: Probebau aufbewahren
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v5
         with:
           name: mandari-probebau-unsigniert
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          path: |
+            ausgabe/*.apk
+            de.mandari.app.yml
           retention-days: 7
           compression-level: 0
 
@@ -62,20 +73,28 @@ jobs:
           SCHLUESSEL_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          roh=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          werkzeuge="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           if [ -z "$SCHLUESSEL" ]; then
-            echo "::warning::Kein Release-Schlüssel hinterlegt, die APK bleibt unsigniert."
-            cp "$roh" "mandari-$version-unsigniert.apk"
-            exit 0
+            echo "::error::Kein Release-Schlüssel hinterlegt."
+            exit 1
           fi
+          werkzeuge="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          export PATH="$werkzeuge:$PATH"
+          pipx install apksigcopier
           printf '%s' "$SCHLUESSEL" | base64 -d > "$RUNNER_TEMP/release.jks"
-          "$werkzeuge/zipalign" -p -f 4 "$roh" "$RUNNER_TEMP/ausgerichtet.apk"
-          "$werkzeuge/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$SCHLUESSEL_ALIAS" \
-            --ks-pass env:SCHLUESSEL_PASSWORT --key-pass env:SCHLUESSEL_PASSWORT \
-            --out "mandari-$version.apk" "$RUNNER_TEMP/ausgerichtet.apk"
+          read -r -a codes <<< "$CODES"
+          abis=(armeabi-v7a arm64-v8a)
+          for i in "${!codes[@]}"; do
+            roh="ausgabe/de.mandari.app_${codes[$i]}.apk"
+            fertig="mandari-$version-${abis[$i]}.apk"
+            # ohne zipalign und mit der Ausrichtung aus dem Bau: Die signierte APK darf sich nur um die Signatur vom
+            # Bau unterscheiden, sonst kann F-Droid unsere Signatur nicht auf seinen Bau übertragen.
+            apksigner sign --alignment-preserved --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$SCHLUESSEL_ALIAS" \
+              --ks-pass env:SCHLUESSEL_PASSWORT --key-pass env:SCHLUESSEL_PASSWORT --out "$fertig" "$roh"
+            apksigner verify --print-certs "$fertig" | grep -i 'SHA-256'
+            # dieselbe Probe wie bei F-Droid: Signatur auf den unsignierten Bau übertragen und prüfen
+            apksigcopier compare --unsigned "$fertig" "$roh"
+          done
           rm -f "$RUNNER_TEMP/release.jks"
-          "$werkzeuge/apksigner" verify --print-certs "mandari-$version.apk" | grep -i 'SHA-256'
 
       - name: Entwurf der Veröffentlichung anlegen
         if: github.ref_type == 'tag'

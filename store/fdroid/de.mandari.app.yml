@@ -1,11 +1,12 @@
-# Entwurf des Bauplans für F-Droid. Eingereicht wird er als metadata/de.mandari.app.yml per Merge Request bei
-# https://gitlab.com/fdroid/fdroiddata (Ablauf: docs/RELEASE.md, Abschnitt F-Droid). Die Prüfer von F-Droid
-# passen solche Pläne erfahrungsgemäß noch an; offene Punkte stehen als „OFFEN“ in den Kommentaren.
+# Bauplan für F-Droid. Eingereicht wird er als metadata/de.mandari.app.yml per Merge Request bei
+# https://gitlab.com/fdroid/fdroiddata (Ablauf: docs/RELEASE.md, Abschnitt F-Droid). Vorbild sind die
+# React-Native-Apps Jitsi Meet (org.jitsi.meet) und Joplin (net.cozic.joplin) in fdroiddata: Node aus Debian,
+# der fertige Hermes-Compiler bleibt (scanignore), alle übrigen Fremdbinärdateien in node_modules werden gelöscht.
 
 Categories:
-  - Reading
-  - Internet
+  - Schedule
 License: AGPL-3.0-or-later
+AuthorName: mandari
 WebSite: https://mandari.de
 SourceCode: https://github.com/mandariOSS/mandari-app
 IssueTracker: https://github.com/mandariOSS/mandari-app/issues
@@ -19,26 +20,27 @@ Repo: https://github.com/mandariOSS/mandari-app.git
 Builds:
   - versionName: 1.1.1
     versionCode: 10101
-    commit: v1.1.1
+    commit: 50cb430fcd15d8d20af936160fdd161e597954dd
     sudo:
+      # Expo 58 braucht Node 22.13 oder neuer
+      - echo "deb https://deb.debian.org/debian forky main" > /etc/apt/sources.list.d/forky.list
       - apt-get update
-      - apt-get install -y curl xz-utils
-      # Expo 58 braucht Node 22.13 oder neuer. OFFEN: Version und Prüfsumme beim Einreichen eintragen.
-      - curl -Lo /tmp/node.tar.xz https://nodejs.org/dist/v24.13.0/node-v24.13.0-linux-x64.tar.xz
-      - echo "PRUEFSUMME  /tmp/node.tar.xz" | sha256sum -c -
-      - tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
-    init: npm ci --ignore-scripts
-    # Die Expo-Module baut die App aus dem Quelltext (package.json: expo.autolinking.android.buildFromSource),
-    # die mitgelieferten AAR-Dateien in node_modules werden also nicht gebraucht und dürfen weg.
+      - apt-get install -y -t forky npm
+    init: npm ci
+    output: android/app/build/outputs/apk/release/app-release-unsigned.apk
+    prebuild:
+      - sdkmanager 'cmake;3.22.1'
+      # Erzeugt android/ aus app.config.ts: ohne Testsignatur und ohne Googles Abhängigkeitsblock. Die
+      # Expo-Module baut Gradle aus dem Quelltext (package.json: expo.autolinking.android.buildFromSource).
+      - npx expo prebuild --platform android --no-install
+    scanignore:
+      - node_modules/hermes-compiler/hermesc/linux64-bin/hermesc
     scandelete:
       - node_modules
-    # OFFEN: hermesc (Hermes-Compiler) liegt in node_modules/hermes-compiler nur als fertiges Programm vor. Der
-    # Scanner löscht es; es muss aus dem passenden Stand von https://github.com/facebook/hermes gebaut und an
-    # dieselbe Stelle gelegt werden (srclib + prebuild), wie bei anderen React-Native-Apps in fdroiddata.
+      - android/gradle/wrapper
     build:
-      - npx expo prebuild --platform android --no-install
-      - cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
-    output: android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - cd android
+      - gradle assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
     ndk: 27.1.12297006
 
 AutoUpdateMode: Version
