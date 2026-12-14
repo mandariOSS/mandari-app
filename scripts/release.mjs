@@ -180,8 +180,13 @@ function fdroid(commit, mitVergleich) {
       '      - apt-get install -y -t bookworm openjdk-17-jdk-headless',
       '    init: npm ci',
       '    output: android/app/build/outputs/apk/release/app-release-unsigned.apk',
+      // So wie `fdroid rewritemeta` (ruamel.yaml, Breite 80) die lange Adresse umbricht, samt Leerzeichen nach dem
+      // Doppelpunkt; sonst schlägt die Formatprüfung von fdroiddata fehl. %v bleibt stehen, die Länge also auch.
       ...(mitVergleich
-        ? [`    binary: https://github.com/mandariOSS/mandari-app/releases/download/v%v/mandari-%v-${abi}.apk`]
+        ? [
+            '    binary: ',
+            `      https://github.com/mandariOSS/mandari-app/releases/download/v%v/mandari-%v-${abi}.apk`,
+          ]
         : []),
       '    prebuild:',
       "      - sdkmanager 'cmake;3.22.1'",
