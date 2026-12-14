@@ -86,9 +86,9 @@ jobs:
           for i in "${!codes[@]}"; do
             roh="ausgabe/de.mandari.app_${codes[$i]}.apk"
             fertig="mandari-$version-${abis[$i]}.apk"
-            # ohne zipalign: Die signierte APK darf sich nur um die Signatur vom Bau unterscheiden, sonst kann
-            # F-Droid unsere Signatur nicht auf seinen Bau übertragen.
-            apksigner sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$SCHLUESSEL_ALIAS" \
+            # ohne zipalign und mit der Ausrichtung aus dem Bau: Die signierte APK darf sich nur um die Signatur vom
+            # Bau unterscheiden, sonst kann F-Droid unsere Signatur nicht auf seinen Bau übertragen.
+            apksigner sign --alignment-preserved --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$SCHLUESSEL_ALIAS" \
               --ks-pass env:SCHLUESSEL_PASSWORT --key-pass env:SCHLUESSEL_PASSWORT --out "$fertig" "$roh"
             apksigner verify --print-certs "$fertig" | grep -i 'SHA-256'
             # dieselbe Probe wie bei F-Droid: Signatur auf den unsignierten Bau übertragen und prüfen
