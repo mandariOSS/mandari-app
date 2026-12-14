@@ -155,10 +155,11 @@ jobs:
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -storepass rauchtest -alias test \
             -keyalg RSA -keysize 2048 -validity 2 -dname CN=Rauchtest
           "$werkzeuge/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:rauchtest --out rauchtest.apk apk/*.apk
-      # x86_64-Abbild ab Android 11 übersetzt ARM-Code, so läuft die arm64-APK aus dem Bau unverändert
+      # Das x86_64-Abbild übersetzt ARM-Code, so läuft die arm64-APK aus dem Bau unverändert. Ausprobiert 14.12.2026:
+      # Android 12, 14, 15 und 16 gehen; Android 11 kennt einen Befehl von Hermes nicht (SIGILL), 13 übersetzt gar nicht.
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 35
           target: google_apis
           arch: x86_64
           disable-animations: true
