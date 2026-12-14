@@ -139,7 +139,7 @@ const ARCHITEKTUREN = { 'armeabi-v7a': 1, 'arm64-v8a': 2, x86: 3, x86_64: 4 } as
 const versionsnummerJeArchitektur: ConfigPlugin = (c) =>
   withAppBuildGradle(c, (m) => {
     let g = m.modResults.contents;
-    if (!g.includes('mandariArchitekturZiffer')) {
+    if (!g.includes('def mandariArchitekturZiffer')) {
       const ziffern = Object.entries(ARCHITEKTUREN).map(([abi, n]) => `'${abi}': ${n}`).join(', ');
       g = g.replace(
         /\nandroid \{\n/,
@@ -148,8 +148,12 @@ const versionsnummerJeArchitektur: ConfigPlugin = (c) =>
           `def mandariArchitekturZiffer = mandariArchitekturen.size() == 1 ? ([${ziffern}][mandariArchitekturen[0]] ?: 0) : 0\n` +
           '\nandroid {\n',
       );
-      g = g.replace(/(\n\s*versionCode )(\d+)\n/, (_t, kopf: string, nummer: string) => `${kopf}${nummer} * 10 + mandariArchitekturZiffer\n`);
     }
+    // jedes Mal: Ein Prebuild mit --no-clean setzt versionCode wieder auf die einfache Nummer zurück
+    g = g.replace(
+      /(\n\s*versionCode )(\d+)(?: \* 10 \+ mandariArchitekturZiffer)?\n/,
+      (_t, kopf: string, nummer: string) => `${kopf}${nummer} * 10 + mandariArchitekturZiffer\n`,
+    );
     m.modResults.contents = g;
     return m;
   });
