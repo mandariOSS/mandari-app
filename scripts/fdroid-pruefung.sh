@@ -41,6 +41,7 @@ cd "$daten"
 chmod 0600 config.yml config/*.yml || true  # nur gegen Warnungen
 plan=metadata/de.mandari.app.yml
 if [ -f "$plan" ]; then cp "$plan" "$ergebnis/fdroiddata.yml"; fi
+mkdir -p metadata
 cp "$bauplan" "$plan"
 
 fdroid lint de.mandari.app
