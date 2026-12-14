@@ -129,15 +129,42 @@ const releaseFuerAlleStores: ConfigPlugin = (c) =>
   });
 
 /**
+ * Eine APK je Prozessorarchitektur, jede mit eigener Versionsnummer (F-Droid baut sie getrennt, docs/RELEASE.md):
+ * Android-versionCode = `VERSION_CODE` · 10 + Kennziffer der Architektur. Gebaut wird eine Architektur mit
+ * `-PreactNativeArchitectures=arm64-v8a`; mit mehreren Architekturen (Probebau, Play-Bundle) endet die Nummer auf 0.
+ * arm64-v8a hat die höhere Ziffer, damit 64-Bit-Geräte die passende APK bekommen, obwohl sie auch armeabi-v7a könnten.
+ */
+const ARCHITEKTUREN = { 'armeabi-v7a': 1, 'arm64-v8a': 2, x86: 3, x86_64: 4 } as const;
+
+const versionsnummerJeArchitektur: ConfigPlugin = (c) =>
+  withAppBuildGradle(c, (m) => {
+    let g = m.modResults.contents;
+    if (!g.includes('mandariArchitekturZiffer')) {
+      const ziffern = Object.entries(ARCHITEKTUREN).map(([abi, n]) => `'${abi}': ${n}`).join(', ');
+      g = g.replace(
+        /\nandroid \{\n/,
+        '\n// mandari: Versionsnummer je Prozessorarchitektur (app.config.ts, versionsnummerJeArchitektur)\n' +
+          "def mandariArchitekturen = (findProperty('reactNativeArchitectures') ?: '').toString().split(',')*.trim().findAll { it }\n" +
+          `def mandariArchitekturZiffer = mandariArchitekturen.size() == 1 ? ([${ziffern}][mandariArchitekturen[0]] ?: 0) : 0\n` +
+          '\nandroid {\n',
+      );
+      g = g.replace(/(\n\s*versionCode )(\d+)\n/, (_t, kopf: string, nummer: string) => `${kopf}${nummer} * 10 + mandariArchitekturZiffer\n`);
+    }
+    m.modResults.contents = g;
+    return m;
+  });
+
+/**
  * Version: bei jedem Release mit `npm run release -- <version>` erhöhen (docs/RELEASE.md), nie von Hand an einer
- * Stelle allein. `VERSION_CODE` = Major · 10000 + Minor · 100 + Patch; F-Droid liest beide Werte aus dieser Datei.
+ * Stelle allein. `VERSION_CODE` = Major · 10000 + Minor · 100 + Patch; F-Droid liest beide Werte aus dieser Datei und
+ * rechnet daraus die Nummern je Architektur (siehe `ARCHITEKTUREN`).
  */
 const VERSION = '1.1.1';
 const VERSION_CODE = 10101;
 
 /** App-Konfiguration. Bundle-ID und Paketname sind fest (de.mandari.app). */
 export default ({ config }: ConfigContext): ExpoConfig =>
-  mitTabSymbolen(ohneBildZusaetze(releaseFuerAlleStores(mitBisherigenKeepRegeln({
+  versionsnummerJeArchitektur(mitTabSymbolen(ohneBildZusaetze(releaseFuerAlleStores(mitBisherigenKeepRegeln({
     ...config,
     name: 'mandari',
     slug: 'mandari',
@@ -261,4 +288,4 @@ export default ({ config }: ConfigContext): ExpoConfig =>
     extra: {
       eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
     },
-  }))));
+  })))));
