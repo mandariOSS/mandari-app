@@ -19,16 +19,23 @@ auf demselben Weg wie ein normales Release.
 Versionsnummern nach SemVer. `VERSION_CODE` in `app.config.ts` ist Major · 10000 + Minor · 100 + Patch (1.2.0 →
 10200) und gilt für Android und iOS. Sie steigt mit jeder Version, auch wenn nur ein Store sie bekommt.
 
+Unter Android gibt es seit 1.1.2 eine APK je Prozessorarchitektur, jede mit eigener Nummer: `VERSION_CODE` · 10 +
+Ziffer, also 102001 für armeabi-v7a und 102002 für arm64-v8a. Ein Bau mit mehreren Architekturen (Probebau, Play-Bundle)
+endet auf 0. Bis 1.1.1 war die Android-Nummer gleich `VERSION_CODE`.
+
 ## Ablauf
 
 1. Während der Arbeit: jede Änderung, die man in der App merkt, als kurze Zeile unter `## Unveröffentlicht` in
    [CHANGELOG.md](../CHANGELOG.md). Aus Sicht der Nutzer, höchstens 500 Zeichen je Version (F-Droid zeigt den Text).
 2. Auf `dev`: `npm run release -- 1.2.0`. Das Skript erhöht die Version in `app.config.ts`, `package.json` und
    `package-lock.json`, macht aus „Unveröffentlicht“ die Version mit Datum und schreibt die Änderungen für F-Droid nach
-   `fastlane/metadata/android/de-DE/changelogs/10200.txt`. Prüfen, committen („Release 1.2.0“), pushen.
+   `fastlane/metadata/android/de-DE/changelogs/102001.txt` und `102002.txt` (eine Datei je Architektur). Prüfen,
+   committen („Release 1.2.0“), pushen.
 3. Pull Request `dev` → `main`. Zusammenführen, wenn „Prüfen“ grün ist.
-4. Auf `main` taggen: `git tag v1.2.0 && git push origin v1.2.0`. Der Workflow „Release“ baut die APK, signiert sie und
-   legt einen Entwurf der Veröffentlichung an, mit APK, `SHA256SUMS.txt` und dem Text aus CHANGELOG.md.
+4. Auf `main` taggen: `git tag v1.2.0 && git push origin v1.2.0`. Der Workflow „Release“ baut die APKs wie F-Droid
+   (Abschnitt „Reproducible Builds“), signiert sie und legt einen Entwurf der Veröffentlichung an, mit
+   `mandari-1.2.0-arm64-v8a.apk`, `mandari-1.2.0-armeabi-v7a.apk`, `SHA256SUMS.txt` und dem Text aus CHANGELOG.md.
+   Der Lauf dauert gut eine Stunde.
 5. Entwurf ansehen und veröffentlichen. Danach:
    - Google Play: App Bundle mit `eas build --platform android --profile production` und `eas submit`
      (oder hochladen in der Play Console), Text „Neu in dieser Version“ aus CHANGELOG.md.
@@ -41,7 +48,8 @@ Versionsnummern nach SemVer. `VERSION_CODE` in `app.config.ts` ist Major · 1000
 ## Signieren
 
 Die Release-Fassung baut ohne Signatur (`app.config.ts`, `releaseFuerAlleStores`). Die CI signiert danach mit dem
-Release-Schlüssel aus den Repository-Secrets:
+Release-Schlüssel aus den Repository-Secrets, nur mit `apksigner` und ohne `zipalign`: Die signierte APK darf sich
+nur um die Signatur vom unsignierten Bau unterscheiden (siehe „Reproducible Builds“).
 
 | Secret | Inhalt |
 |---|---|
@@ -53,15 +61,15 @@ Die Schlüsseldatei selbst liegt nie im Repository. Geht sie verloren, kann niem
 IzzyOnDroid installiert hat, noch ein Update einspielen. Sie gehört deshalb zusätzlich in die Sicherung.
 
 Bei Google Play beim Einrichten „Eigenen App-Signaturschlüssel verwenden“ wählen und diesen Schlüssel hochladen. Dann
-passen Updates aus Play und von GitHub zueinander. F-Droid signiert mit einem eigenen Schlüssel; wer von dort
-installiert, bekommt Updates nur von F-Droid.
+passen Updates aus Play und von GitHub zueinander. F-Droid verteilt unsere signierten APKs (Reproducible Builds), also
+passen auch Updates von F-Droid und GitHub zueinander. Das Zertifikat (SHA-256) steht als `SCHLUESSEL_SHA256` in
+`scripts/release.mjs` und im F-Droid-Bauplan (`AllowedAPKSigningKeys`).
 
 Lokaler Probebau mit Testsignatur: `cd android && ./gradlew assembleRelease -Pmandari.testsignatur=true`.
 
 ## F-Droid
 
-F-Droid baut jede App selbst aus dem Quelltext und signiert sie mit eigenem Schlüssel. Voraussetzungen, die die App
-erfüllt: freie Lizenz (AGPL), keine Google-Dienste, kein Tracking, kein Abhängigkeitsblock von Google in der APK,
+F-Droid baut jede App selbst aus dem Quelltext. Voraussetzungen, die die App erfüllt: freie Lizenz (AGPL), keine Google-Dienste, kein Tracking, kein Abhängigkeitsblock von Google in der APK,
 Expo-Module aus dem Quelltext (`expo.autolinking.android.buildFromSource` in `package.json`), Store-Texte und Bilder
 in `fastlane/metadata/android/`.
 
@@ -69,19 +77,37 @@ Aufnahme:
 
 1. Konto auf gitlab.com anlegen.
 2. Entweder einen Antrag stellen (https://gitlab.com/fdroid/rfp, Formular „Request for Packaging“), dann baut ein
-   Freiwilliger den Plan. Oder schneller: https://gitlab.com/fdroid/fdroiddata forken,
-   [store/fdroid/de.mandari.app.yml](../store/fdroid/de.mandari.app.yml) als `metadata/de.mandari.app.yml` hinzufügen
-   und einen Merge Request stellen. Die Pipeline baut die App dort probeweise.
+   Freiwilliger den Plan. Oder schneller: https://gitlab.com/fdroid/fdroiddata forken, den Bauplan als
+   `metadata/de.mandari.app.yml` hinzufügen und einen Merge Request stellen. Den Bauplan schreibt
+   `node scripts/release.mjs --fdroid <Commit des Release-Tags>`, die letzte eingereichte Fassung liegt in
+   [store/fdroid/de.mandari.app.yml](../store/fdroid/de.mandari.app.yml). Die Pipeline baut die App dort probeweise
+   (in einer eigenen Kopie erst nach der Identitätsprüfung von GitLab).
 3. Fragen der Prüfer beantworten und Fehler der Pipeline im Merge Request beheben. Den fertigen Hermes-Compiler
    behalten auch Jitsi Meet und Joplin in fdroiddata (`scanignore`); falls die Prüfer einen Bau aus dem Quelltext
    verlangen, kommt er als srclib aus https://github.com/facebook/hermes dazu.
 4. Nach der Aufnahme erkennt F-Droid neue Versionen an den Tags `vX.Y.Z` und liest Version und `VERSION_CODE` aus
-   `app.config.ts` (`UpdateCheckData`). Bis eine Version im F-Droid-Katalog steht, vergehen nach dem Tag einige Tage.
+   `app.config.ts` (`UpdateCheckData`); die Nummern je Architektur rechnet es selbst (`VercodeOperation`). Bis eine
+   Version im F-Droid-Katalog steht, vergehen nach dem Tag einige Tage. Erst muss der Entwurf auf GitHub
+   veröffentlicht sein: F-Droid vergleicht seinen Bau mit unseren APKs von dort.
+
+### Reproducible Builds
+
+F-Droid baut jede Version selbst und vergleicht das Ergebnis mit unserer signierten APK (`binary` im Bauplan). Sind
+beide bis auf die Signatur gleich, verteilt F-Droid unsere APK mit unserer Signatur; sonst verteilt es diese Version
+nicht. Damit beide gleich ausfallen, baut unser Workflow „Release“ genauso wie F-Droid
+([scripts/fdroid-bau.sh](../scripts/fdroid-bau.sh)): im Bauserver-Abbild `registry.gitlab.com/fdroid/fdroidserver:
+buildserver-trixie`, mit fdroidserver und demselben Bauplan, im selben Verzeichnis `/home/vagrant/build/de.mandari.app`,
+mit Java 21. Was den Bau verändert (Node-Version, Gradle, Abbild, fdroidserver), ändert sich deshalb für beide Seiten
+gleich. Neue Versionen von fdroidserver und dem Abbild übernehmen wir aus dem Auftrag „fdroid build“ in
+https://gitlab.com/fdroid/fdroiddata/-/blob/master/.gitlab-ci.yml.
+
+Prüfen ohne Veröffentlichung: Probebau von Hand starten und die SHA-256-Summen der unsignierten APKs mit dem Bau der
+F-Droid-Pipeline für denselben Commit vergleichen (Artefakt `tmp/de.mandari.app_<versionCode>.apk`).
 
 IzzyOnDroid (eigene Quelle in F-Droid-Apps wie Neo Store oder Droid-ify) übernimmt statt eines eigenen Baus die
 signierte APK aus den GitHub-Veröffentlichungen und ist deshalb in wenigen Tagen erreichbar. Antrag als Issue unter
-https://gitlab.com/IzzyOnDroid/repo. Die Grenze liegt dort bei etwa 30 MB je APK; die APK mit beiden Architekturen
-hat seit 1.1.1 rund 24 MB.
+https://gitlab.com/IzzyOnDroid/repo. Die Grenze liegt dort bei etwa 30 MB je APK; seit 1.1.2 gibt es eine APK
+je Architektur.
 
 ## Größe der APK
 
@@ -93,4 +119,5 @@ Die APK soll unter 30 MB bleiben (Grenze bei IzzyOnDroid). Was sie klein hält:
 - Tab-Symbole unter Android sind Vektorgrafiken aus Lucide, keine Symbolschrift.
 - Nur Pakete, die der Code nutzt: Ein Expo-Paket bringt seinen nativen Teil für jede Architektur mit, auch ungenutzt.
 
-Prüfen: Probebau von Hand starten (Actions, „Release“, „Run workflow“), die APK aus den Artefakten des Laufs laden.
+Prüfen: Probebau von Hand starten (Actions, „Release“, „Run workflow“), die APKs aus den Artefakten des Laufs laden.
+Mit beiden Architekturen in einer APK waren es seit 1.1.1 rund 24 MB, je Architektur sind es weniger.
