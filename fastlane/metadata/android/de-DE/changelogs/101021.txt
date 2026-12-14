@@ -1,0 +1,2 @@
+- Noch kleiner: eine eigene APK je Gerätetyp, rund 16 statt 24 MB
+- Gleich gebaut wie bei F-Droid: Die APK von GitHub und die von F-Droid sind identisch, Updates passen zueinander

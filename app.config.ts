@@ -159,8 +159,8 @@ const versionsnummerJeArchitektur: ConfigPlugin = (c) =>
  * Stelle allein. `VERSION_CODE` = Major · 10000 + Minor · 100 + Patch; F-Droid liest beide Werte aus dieser Datei und
  * rechnet daraus die Nummern je Architektur (siehe `ARCHITEKTUREN`).
  */
-const VERSION = '1.1.1';
-const VERSION_CODE = 10101;
+const VERSION = '1.1.2';
+const VERSION_CODE = 10102;
 
 /** App-Konfiguration. Bundle-ID und Paketname sind fest (de.mandari.app). */
 export default ({ config }: ConfigContext): ExpoConfig =>
