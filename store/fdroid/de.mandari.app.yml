@@ -4,9 +4,9 @@
 # der fertige Hermes-Compiler bleibt (scanignore), alle übrigen Fremdbinärdateien in node_modules werden gelöscht.
 
 Categories:
-  - Reading
-  - Internet
+  - Schedule
 License: AGPL-3.0-or-later
+AuthorName: mandari
 WebSite: https://mandari.de
 SourceCode: https://github.com/mandariOSS/mandari-app
 IssueTracker: https://github.com/mandariOSS/mandari-app/issues
