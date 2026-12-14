@@ -147,7 +147,9 @@ const SCHLUESSEL_SHA256 = 'c0d760b4606f8d748dc557eeaf08aa5ea8c1b6e354d9bc6ec3acc
 /**
  * F-Droid-Bauplan im Format von fdroiddata (Feldreihenfolge wie `fdroid rewritemeta`, keine Kommentare). Vorbild für
  * React Native sind Jitsi Meet (org.jitsi.meet) und Joplin (net.cozic.joplin): Node aus Debian forky, der fertige
- * Hermes-Compiler bleibt (scanignore), übrige Fremdbinärdateien in node_modules werden gelöscht.
+ * Hermes-Compiler bleibt (scanignore), übrige Fremdbinärdateien in node_modules werden gelöscht. Das Gradle-Plugin von
+ * React Native kompiliert mit der Java-Toolchain 17, der Bauserver (Debian trixie) hat nur Java 21: Java 17 kommt aus
+ * bookworm, wie etwa bei tech.mmarca.openvitals.
  */
 /**
  * Was der Scanner von F-Droid behalten soll. Der Hermes-Compiler übersetzt beim Bau das JavaScript (wie bei Jitsi Meet
@@ -172,8 +174,10 @@ function fdroid(commit, mitVergleich) {
       `    commit: ${commit}`,
       '    sudo:',
       '      - echo "deb https://deb.debian.org/debian forky main" > /etc/apt/sources.list.d/forky.list',
+      '      - echo "deb https://deb.debian.org/debian bookworm main" > /etc/apt/sources.list.d/bookworm.list',
       '      - apt-get update',
       '      - apt-get install -y -t forky npm',
+      '      - apt-get install -y -t bookworm openjdk-17-jdk-headless',
       '    init: npm ci',
       '    output: android/app/build/outputs/apk/release/app-release-unsigned.apk',
       ...(mitVergleich
