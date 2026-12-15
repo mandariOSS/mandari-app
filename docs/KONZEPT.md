@@ -100,6 +100,13 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
   die App lesbar und fragt beim nächsten Ändern neu.
 - Refresh-Tokens liegen im Schlüsselbund bzw. Keystore (expo-secure-store, nur dieses Gerät), Access-Tokens nur im
   Speicher. Abmelden widerruft die Tokens am Server und löscht alle Work-Daten vom Gerät.
+- **Angemeldet bleiben:** Refresh-Tokens rotieren, ein zweimal benutztes beendet die ganze Kette. Die App erneuert je
+  Stufe nur einmal zur Zeit, wiederholt eine Erneuerung nie von selbst und meldet nur ab, wenn der Server die Kette
+  ausdrücklich beendet (`invalid_grant`, `invalid_client`, `unauthorized_client`); Netz- und Serverfehler lassen sie
+  stehen. Der Server erneuert nur Ketten mit bekanntem Anmeldezeitpunkt. Deshalb schickt die App `max_age` mit
+  (Lesen sieben Tage, Schreiben zehn Minuten): Eine ältere Browsersitzung ohne gemerkten Zeitpunkt führt dann zur
+  Anmeldeseite, statt eine Kette zu liefern, die nach 15 Minuten endet (bis 1.1.2 der Grund, warum die App nach dem
+  Schließen abgemeldet war).
 - **App-Sperre** mit Face ID, Touch ID oder Fingerabdruck (abschaltbar), **Sichtschutz** im App-Umschalter für den
   Mandatsbereich.
 - Keine Tracking- oder Analyse-SDKs, keine Werbe-ID, keine Inhalte bei Dritten. Absturzberichte nur selbst gehostet

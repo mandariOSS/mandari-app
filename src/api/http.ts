@@ -15,6 +15,8 @@ export class ApiFehler extends Error {
     message: string,
     readonly detail?: string,
     readonly art?: 'netz' | 'zeit' | 'server' | 'anmeldung' | 'rechte' | 'fehlt' | 'konflikt' | 'drossel' | 'sonst',
+    /** Fehlercode nach RFC 6749, Abschnitt 5.2 (`error`), etwa `invalid_grant` vom Token-Endpunkt */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiFehler';
@@ -64,6 +66,8 @@ export type Anfrage = {
   headers?: Record<string, string>;
   /** Formular statt JSON (Token-Endpunkt) */
   formular?: Record<string, string>;
+  /** Bei Serverfehlern nicht wiederholen (Erneuern mit Refresh-Token: Es gilt nur einmal) */
+  ohneWiederholung?: boolean;
 };
 
 export type Antwort<T> = { status: number; daten: T | null; etag: string | null; headers: Headers };
@@ -107,8 +111,10 @@ async function einmal<T>(url: string, a: Anfrage): Promise<Antwort<T>> {
 function fehlerAus(status: number, daten: unknown, headers: Headers): ApiFehler {
   const d = (daten ?? {}) as Record<string, unknown>;
   const titel = typeof d.title === 'string' ? d.title : typeof d.error === 'string' ? d.error : undefined;
-  const detail = typeof d.detail === 'string' ? d.detail : undefined;
-  if (status === 401) return new ApiFehler(401, titel ?? 'Bitte melde dich erneut an.', detail, 'anmeldung');
+  const detail =
+    typeof d.detail === 'string' ? d.detail : typeof d.error_description === 'string' ? d.error_description : undefined;
+  const code = typeof d.error === 'string' ? d.error : undefined;
+  if (status === 401) return new ApiFehler(401, titel ?? 'Bitte melde dich erneut an.', detail, 'anmeldung', code);
   if (status === 403) return new ApiFehler(403, titel ?? 'Dafür fehlen die Rechte.', detail, 'rechte');
   if (status === 404) return new ApiFehler(404, titel ?? 'Nicht gefunden.', detail, 'fehlt');
   if (status === 409 || status === 412) return new ApiFehler(status, titel ?? 'Das wurde inzwischen geändert.', detail, 'konflikt');
@@ -117,7 +123,7 @@ function fehlerAus(status: number, daten: unknown, headers: Headers): ApiFehler 
     return new ApiFehler(429, titel ?? 'Zu viele Abrufe.', String(Number.isFinite(ab) ? ab : 10), 'drossel');
   }
   if (status >= 500) return new ApiFehler(status, titel ?? 'Der Server hat einen Fehler gemeldet.', detail, 'server');
-  return new ApiFehler(status, titel ?? `Anfrage abgelehnt (${status}).`, detail, 'sonst');
+  return new ApiFehler(status, titel ?? `Anfrage abgelehnt (${status}).`, detail, 'sonst', code);
 }
 
 /** Abruf mit Drossel je Host und Wiederholung bei 429 und 5xx. */
@@ -135,7 +141,7 @@ export async function abrufen<T>(url: string, a: Anfrage = {}): Promise<Antwort<
         continue;
       }
       // Schreibende Befehle tragen einen Idempotency-Key und dürfen deshalb ebenfalls wiederholt werden
-      if (e.art === 'server' && versuch <= 2) {
+      if (e.art === 'server' && versuch <= 2 && !a.ohneWiederholung) {
         await pause(1500 * versuch);
         continue;
       }
