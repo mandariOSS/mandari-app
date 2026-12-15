@@ -6,10 +6,13 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 
 ## Unveröffentlicht
 
-- Du bleibst angemeldet: Die App hat dich bisher nach dem Schließen oft abgemeldet. Wer davon betroffen war, meldet sich einmal neu an
 - Aufgaben zeigen ihre Checkliste zum Abhaken, alle Zuständigen und den Weg zum Antrag oder zur Fraktionssitzung (mit mandari ab 0.16)
 - Fraktionssitzungen zeigen deine bisherige Zu- oder Absage
 - Beim Anlegen und Bearbeiten einer Aufgabe wählst du, wer zuständig ist (mit mandari ab 0.16)
+
+## 1.1.3 – 15.12.2026
+
+- Du bleibst angemeldet: Die App hat dich bisher nach dem Schließen oft abgemeldet. Wer davon betroffen war, meldet sich einmal neu an
 
 ## 1.1.2 – 14.12.2026
 
