@@ -66,7 +66,7 @@ export type Anfrage = {
   headers?: Record<string, string>;
   /** Formular statt JSON (Token-Endpunkt) */
   formular?: Record<string, string>;
-  /** Bei Serverfehlern nicht wiederholen (Erneuern mit Refresh-Token: Es gilt nur einmal) */
+  /** Nie von selbst wiederholen, auch nicht nach 429 (Erneuern mit Refresh-Token: Es gilt nur einmal) */
   ohneWiederholung?: boolean;
 };
 
@@ -87,20 +87,28 @@ async function einmal<T>(url: string, a: Anfrage): Promise<Antwort<T>> {
   }
   const abbruch = new AbortController();
   const uhr = setTimeout(() => abbruch.abort(), ZEITLIMIT_MS);
-  let res: Response;
+  // Das Zeitlimit gilt bis zum Ende der Antwort, nicht nur bis zu ihren Kopfzeilen
   try {
-    res = await fetch(url, { method: a.method ?? 'GET', headers, body, signal: abbruch.signal });
-  } catch (e) {
-    const zeit = e instanceof Error && e.name === 'AbortError';
-    throw new ApiFehler(0, zeit ? 'Der Server antwortet nicht.' : 'Keine Verbindung zum Server.', undefined, zeit ? 'zeit' : 'netz');
+    let res: Response;
+    try {
+      res = await fetch(url, { method: a.method ?? 'GET', headers, body, signal: abbruch.signal });
+    } catch (e) {
+      const zeit = e instanceof Error && e.name === 'AbortError';
+      throw new ApiFehler(0, zeit ? 'Der Server antwortet nicht.' : 'Keine Verbindung zum Server.', undefined, zeit ? 'zeit' : 'netz');
+    }
+    return await auswerten<T>(res, a, abbruch.signal);
   } finally {
     clearTimeout(uhr);
   }
+}
+
+async function auswerten<T>(res: Response, a: Anfrage, signal: AbortSignal): Promise<Antwort<T>> {
   const etag = res.headers.get('ETag');
   if (res.status === 304) return { status: 304, daten: null, etag: etag ?? a.etag ?? null, headers: res.headers };
   const typ = res.headers.get('Content-Type') ?? '';
   const istJson = typ.includes('json');
   const daten = istJson ? await res.json().catch(() => null) : null;
+  if (signal.aborted) throw new ApiFehler(0, 'Der Server antwortet nicht.', undefined, 'zeit');
   if (!res.ok) throw fehlerAus(res.status, daten, res.headers);
   if (!istJson && res.status !== 204) {
     throw new ApiFehler(res.status, 'Der Server hat keine Daten geliefert.', `Antwort: ${typ || 'ohne Typ'}`, 'server');
@@ -136,12 +144,13 @@ export async function abrufen<T>(url: string, a: Anfrage = {}): Promise<Antwort<
     } catch (e) {
       versuch += 1;
       if (!(e instanceof ApiFehler) || versuch > 3) throw e;
+      if (a.ohneWiederholung) throw e;
       if (e.art === 'drossel') {
         await pause(Math.min(60, Number(e.detail ?? 10)) * 1000);
         continue;
       }
       // Schreibende Befehle tragen einen Idempotency-Key und dürfen deshalb ebenfalls wiederholt werden
-      if (e.art === 'server' && versuch <= 2 && !a.ohneWiederholung) {
+      if (e.art === 'server' && versuch <= 2) {
         await pause(1500 * versuch);
         continue;
       }

@@ -158,7 +158,11 @@ describe('Angemeldet bleiben', () => {
     server.stoerung = () => html(400);
     await expect(t.zugriff('lesen')).rejects.toMatchObject({ status: 400 });
 
-    expect(server.aufrufe).toBe(3);
+    // Auch nach 429 nicht von selbst wiederholen
+    server.stoerung = () => json(429, { error: 'zu viele' });
+    await expect(t.zugriff('lesen')).rejects.toMatchObject({ status: 429 });
+
+    expect(server.aufrufe).toBe(4);
     expect(gespeichertesRefresh()).toBe('r1');
 
     server.stoerung = null;
@@ -174,6 +178,33 @@ describe('Angemeldet bleiben', () => {
     await expect(t.zugriff('lesen')).resolves.toBeNull();
     expect(mockSpeicher.has('kette.lesen')).toBe(false);
     expect(gemeldet).toHaveBeenCalled();
+  });
+
+  it('nimmt eine neue Anmeldung, wenn der Server die alte Kette währenddessen ablehnt', async () => {
+    ketteAblegen('r1', jetzt - 1);
+    const t = appStarten();
+    let angefragt: () => void = () => undefined;
+    const angefragtP = new Promise<void>((r) => {
+      angefragt = r;
+    });
+    let freigeben: (r: Response) => void = () => undefined;
+    server.stoerung = () => {
+      angefragt();
+      return new Promise<Response>((r) => {
+        freigeben = r;
+      });
+    };
+    const laufend = t.zugriff('lesen');
+    await angefragtP;
+    await t.ketteAnlegen(
+      'lesen',
+      { access_token: 'neu', token_type: 'Bearer', expires_in: 900, refresh_token: 'rn' },
+      { server: endpunkt, tokenEndpunkt: `${endpunkt}/token`, widerrufEndpunkt: null },
+      null,
+    );
+    freigeben(json(400, { error: 'invalid_grant' }));
+    await expect(laufend).resolves.toBe('neu');
+    expect(gespeichertesRefresh()).toBe('rn');
   });
 
   it('bleibt abgemeldet, wenn während einer Erneuerung abgemeldet wird', async () => {
