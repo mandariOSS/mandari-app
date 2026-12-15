@@ -166,8 +166,10 @@ async function erneuern(stufe: Stufe, k: Kette): Promise<string | null> {
     if (!t?.access_token) throw new ApiFehler(r.status, 'Leere Antwort beim Erneuern.', undefined, 'server');
   } catch (e) {
     if (e instanceof ApiFehler && e.code && KETTE_BEENDET.has(e.code)) {
-      // Nur die Kette löschen, die abgelehnt wurde; eine inzwischen neue Anmeldung bleibt
-      if ((await ketteLesen(stufe))?.refresh === k.refresh) await ketteSchreiben(stufe, null);
+      // Nur die Kette löschen, die abgelehnt wurde; eine inzwischen neue Anmeldung bleibt und gilt
+      const jetzt = await ketteLesen(stufe);
+      if (jetzt?.refresh !== k.refresh) return jetzt?.access ?? null;
+      await ketteSchreiben(stufe, null);
       return null;
     }
     throw e;
