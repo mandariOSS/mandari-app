@@ -9,7 +9,7 @@
 //   node scripts/release.mjs --fdroid <commit> [--ohne-vergleich]
 //                                             F-Droid-Bauplan (metadata/de.mandari.app.yml) für diesen Commit; ohne
 //                                             --ohne-vergleich prüft F-Droid gegen unsere signierten APKs
-//   node scripts/release.mjs --codes          versionCodes der APKs je Architektur, durch Leerzeichen getrennt
+//   node scripts/release.mjs --apks           APKs je Architektur als JSON ([{"abi":…,"code":…}], Bau-Matrix der CI)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const wurzel = new URL('../', import.meta.url);
@@ -180,8 +180,13 @@ function fdroid(commit, mitVergleich) {
       '      - apt-get install -y -t bookworm openjdk-17-jdk-headless',
       '    init: npm ci',
       '    output: android/app/build/outputs/apk/release/app-release-unsigned.apk',
+      // So wie `fdroid rewritemeta` (ruamel.yaml, Breite 80) die lange Adresse umbricht, samt Leerzeichen nach dem
+      // Doppelpunkt; sonst schlägt die Formatprüfung von fdroiddata fehl. %v bleibt stehen, die Länge also auch.
       ...(mitVergleich
-        ? [`    binary: https://github.com/mandariOSS/mandari-app/releases/download/v%v/mandari-%v-${abi}.apk`]
+        ? [
+            '    binary: ',
+            `      https://github.com/mandariOSS/mandari-app/releases/download/v%v/mandari-%v-${abi}.apk`,
+          ]
         : []),
       '    prebuild:',
       "      - sdkmanager 'cmake;3.22.1'",
@@ -229,9 +234,9 @@ function fdroid(commit, mitVergleich) {
   );
 }
 
-function codes() {
+function apks() {
   const { versionCode } = stand();
-  process.stdout.write(`${APKS.map(({ ziffer }) => apkCode(versionCode, ziffer)).join(' ')}\n`);
+  process.stdout.write(`${JSON.stringify(APKS.map(({ abi, ziffer }) => ({ abi, code: apkCode(versionCode, ziffer) })))}\n`);
 }
 
 const args = process.argv.slice(2);
@@ -239,10 +244,10 @@ try {
   if (args[0] === '--pruefen') pruefen(args.includes('--tag') ? args[args.indexOf('--tag') + 1] : undefined);
   else if (args[0] === '--notizen') notizen();
   else if (args[0] === '--fdroid') fdroid(args[1], !args.includes('--ohne-vergleich'));
-  else if (args[0] === '--codes') codes();
+  else if (args[0] === '--apks') apks();
   else if (args[0]) erhoehen(args[0]);
   else {
-    console.error('Aufruf: node scripts/release.mjs <version> | --pruefen [--tag vX.Y.Z] | --notizen | --fdroid <commit> | --codes');
+    console.error('Aufruf: node scripts/release.mjs <version> | --pruefen [--tag vX.Y.Z] | --notizen | --fdroid <commit> | --apks');
     process.exit(2);
   }
 } catch (e) {

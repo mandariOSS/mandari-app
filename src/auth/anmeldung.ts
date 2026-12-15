@@ -22,6 +22,10 @@ type Discovery = {
   end_session_endpoint?: string;
 };
 
+/** Höchstalter der Anmeldung im Browser in Sekunden: Lesen sieben Tage, Schreiben zehn Minuten */
+const MAX_ALTER_LESEN = 7 * 24 * 3600;
+const MAX_ALTER_SCHREIBEN = 10 * 60;
+
 export type AnmeldeErgebnis = { ok: true } | { ok: false; grund: 'abgebrochen' | 'fehler'; meldung?: string };
 
 /** Text, wenn der Server die App (noch) nicht kennt oder keine Anmeldung anbietet */
@@ -53,7 +57,11 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     scopes: stufe === 'schreiben' ? SCOPES_SCHREIBEN : SCOPES_LESEN,
     usePKCE: true,
     codeChallengeMethod: AuthSession.CodeChallengeMethod.S256,
-    extraParams: { nonce },
+    // max_age (OIDC Core 3.1.2.1): Der Server erneuert nur Ketten, deren Anmeldezeitpunkt er kennt, und rechnet
+    // ihre Höchstdauer ab diesem Zeitpunkt. Ohne max_age ginge eine ältere Sitzung im Browser ohne gemerkten
+    // Zeitpunkt einfach durch; die Kette endete dann mit der ersten Erneuerung nach 15 Minuten. Schreiben gilt sieben
+    // Tage ab der Anmeldung, deshalb dort eine frische.
+    extraParams: { nonce, max_age: String(stufe === 'schreiben' ? MAX_ALTER_SCHREIBEN : MAX_ALTER_LESEN) },
   });
   const antwort = await anfrage.promptAsync(
     { authorizationEndpoint: d.authorization_endpoint },

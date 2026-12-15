@@ -14,7 +14,9 @@ Predictive Back, iPad und Android-Tablet mit eigener Aufteilung.
 
 ## Bildschirmfotos
 
-Liegen unter `fastlane/metadata/android/en-US/images/` (F-Droid nimmt sie von dort, für alle Sprachen).
+Liegen unter `fastlane/metadata/android/de-DE/images/`, weil die App deutsch ist: Unter `en-US` gehören nach F-Droid
+nur englische Fotos (Hinweis aus fdroiddata!62297). Das Symbol `icon.png` hat keinen Text und bleibt in `en-US`, das
+F-Droid für alle Sprachen als Rückfall nimmt.
 Aufgenommen am 12.12.2026 mit der Release-Fassung im Android-Emulator, Daten aus Münster. Format 1080 × 2160
 (Google Play erlaubt höchstens 2 : 1), Statusleiste im Demo-Modus (9:41 Uhr, ohne Benachrichtigungen). Auf den
 Fotos stehen keine personenbezogenen Daten; Vorlagen-PDFs mit Namen und Telefonnummern von Mitarbeitenden der
@@ -31,8 +33,8 @@ Stadt sind bewusst nicht dabei.
 | `tenInchScreenshots/1-start.png` | Tablet quer (2560 × 1600): Seitenleiste, Sitzungen und Vorlagen nebeneinander |
 | `tenInchScreenshots/2-sitzungen.png` | Tablet: Sitzungsliste und Sitzung nebeneinander |
 | `tenInchScreenshots/3-vorgang.png` | Tablet: Vorgänge und Vorlage nebeneinander |
-| `featureGraphic.png` | Grafik für Google Play und F-Droid (1024 × 500), erzeugt mit `python scripts/play-grafik.py fastlane/metadata/android/en-US/images/phoneScreenshots/1-start.png` |
-| `icon.png` | App-Symbol 512 × 512 für die Stores |
+| `featureGraphic.png` | Grafik für Google Play und F-Droid (1024 × 500), erzeugt mit `python scripts/play-grafik.py fastlane/metadata/android/de-DE/images/phoneScreenshots/1-start.png` |
+| `icon.png` | App-Symbol 512 × 512 für die Stores (in `en-US/images/`) |
 
 Neu aufnehmen: `adb shell wm size 1080x2160`, Demo-Modus der Statusleiste einschalten
 (`am broadcast -a com.android.systemui.demo -e command enter` und `… -e command clock -e hhmm 0941`), danach

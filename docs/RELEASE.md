@@ -32,11 +32,12 @@ endet auf 0. Bis 1.1.1 war die Android-Nummer gleich `VERSION_CODE`.
    `fastlane/metadata/android/de-DE/changelogs/102001.txt` und `102002.txt` (eine Datei je Architektur). Prüfen,
    committen („Release 1.2.0“), pushen.
 3. Pull Request `dev` → `main`. Zusammenführen, wenn „Prüfen“ grün ist.
-4. Auf `main` taggen: `git tag v1.2.0 && git push origin v1.2.0`. Der Workflow „Release“ baut die APKs wie F-Droid
-   (Abschnitt „Reproducible Builds“), signiert sie und legt einen Entwurf der Veröffentlichung an, mit
-   `mandari-1.2.0-arm64-v8a.apk`, `mandari-1.2.0-armeabi-v7a.apk`, `SHA256SUMS.txt` und dem Text aus CHANGELOG.md.
-   Der Lauf dauert gut eine Stunde.
-5. Entwurf ansehen und veröffentlichen. Danach:
+4. Auf `main` taggen: `git tag v1.2.0 && git push origin v1.2.0`. Der Workflow „Android“ baut die APKs wie F-Droid
+   (Abschnitt „Reproducible Builds“), prüft den Bauplan wie fdroiddata, startet die App im Emulator, signiert die APKs
+   und veröffentlicht die Version auf GitHub, mit `mandari-1.2.0-arm64-v8a.apk`, `mandari-1.2.0-armeabi-v7a.apk`,
+   `SHA256SUMS.txt` und dem Text aus CHANGELOG.md. Der Lauf dauert etwa 25 Minuten. Schlägt ein Schritt fehl, wird
+   nichts veröffentlicht: Fehler beheben und als neue Patch-Version taggen (den Tag hat F-Droid womöglich schon gesehen).
+5. Prüfen, dass die Version unter Releases steht. Danach:
    - Google Play: App Bundle mit `eas build --platform android --profile production` und `eas submit`
      (oder hochladen in der Play Console), Text „Neu in dieser Version“ aus CHANGELOG.md.
    - App Store: `eas build --platform ios --profile production` und `eas submit`.
@@ -44,6 +45,11 @@ endet auf 0. Bis 1.1.1 war die Android-Nummer gleich `VERSION_CODE`.
 6. Nach dem Release die Seiten prüfen, die die App erwähnen (mandari.de, Doku).
 
 `node scripts/release.mjs --pruefen` prüft Version, Änderungsliste und Store-Texte; die CI macht das bei jedem Push.
+
+Damit ein Tag nur noch durchläuft, was vorher schon grün war, baut der Workflow „Android“ auch ohne Tag, nur ohne zu
+signieren und zu veröffentlichen: bei jeder Codeänderung auf `dev`, bei jedem Pull Request und montags auf `main`. Der
+Montagslauf fängt Änderungen am Bauserver von F-Droid ab, bevor die nächste Version daran scheitert. Die beiden
+Architekturen bauen gleichzeitig, ein Probebau dauert etwa 25 Minuten und kostet nichts (öffentliches Repository).
 
 ## Signieren
 
@@ -87,22 +93,39 @@ Aufnahme:
    verlangen, kommt er als srclib aus https://github.com/facebook/hermes dazu.
 4. Nach der Aufnahme erkennt F-Droid neue Versionen an den Tags `vX.Y.Z` und liest Version und `VERSION_CODE` aus
    `app.config.ts` (`UpdateCheckData`); die Nummern je Architektur rechnet es selbst (`VercodeOperation`). Bis eine
-   Version im F-Droid-Katalog steht, vergehen nach dem Tag einige Tage. Erst muss der Entwurf auf GitHub
-   veröffentlicht sein: F-Droid vergleicht seinen Bau mit unseren APKs von dort.
+   Version im F-Droid-Katalog steht, vergehen nach dem Tag einige Tage. F-Droid vergleicht seinen Bau mit unseren APKs
+   aus der GitHub-Veröffentlichung, die der Workflow nach dem Tag anlegt.
+5. Für jede neue Version kopiert F-Droid den letzten Bauabschnitt aus fdroiddata und ändert nur Version und Commit.
+   Ändert sich bei uns der Bau (NDK, Bauschritte, scanignore in `scripts/release.mjs`), meldet die F-Droid-Prüfung des
+   Workflows „Android“ die Abweichung zum Plan in fdroiddata als Warnung mit Unterschied. Dann den neuen Plan per
+   Merge Request in fdroiddata einreichen, bevor die Version getaggt wird.
+
+Stand: Der erste Antrag (https://gitlab.com/fdroid/fdroiddata/-/merge_requests/62297, 14.12.2026) lief grün durch,
+F-Droid will aber erst eine Wartungsgeschichte des App-Repositorys sehen: wieder öffnen, wenn es einige Monate gepflegt
+ist (frühestens März 2027). Store-Fotos mit deutscher Oberfläche liegen unter `de-DE`, nicht unter `en-US`.
+
+Die F-Droid-Prüfung ([scripts/fdroid-pruefung.sh](../scripts/fdroid-pruefung.sh)) führt dieselben Prüfungen aus wie die
+Pipeline von fdroiddata: `fdroid lint`, `fdroid rewritemeta` (Format), Schema, Git-Weiterleitungen und zum Tag
+`fdroid checkupdates`. Ein Fehler im Bauplan fällt so in unserer CI auf und nicht erst bei GitLab, wo jeder Lauf eine
+halbe Stunde dauert und gegen das Kontingent des Kontos zählt.
 
 ### Reproducible Builds
 
 F-Droid baut jede Version selbst und vergleicht das Ergebnis mit unserer signierten APK (`binary` im Bauplan). Sind
 beide bis auf die Signatur gleich, verteilt F-Droid unsere APK mit unserer Signatur; sonst verteilt es diese Version
-nicht. Damit beide gleich ausfallen, baut unser Workflow „Release“ genauso wie F-Droid
+nicht. Damit beide gleich ausfallen, baut unser Workflow „Android“ genauso wie F-Droid
 ([scripts/fdroid-bau.sh](../scripts/fdroid-bau.sh)): im Bauserver-Abbild `registry.gitlab.com/fdroid/fdroidserver:
 buildserver-trixie`, mit fdroidserver und demselben Bauplan, im selben Verzeichnis `/home/vagrant/build/de.mandari.app`,
 mit Java 21. Was den Bau verändert (Node-Version, Gradle, Abbild, fdroidserver), ändert sich deshalb für beide Seiten
 gleich. Neue Versionen von fdroidserver und dem Abbild übernehmen wir aus dem Auftrag „fdroid build“ in
 https://gitlab.com/fdroid/fdroiddata/-/blob/master/.gitlab-ci.yml.
 
-Prüfen ohne Veröffentlichung: Probebau von Hand starten und die SHA-256-Summen der unsignierten APKs mit dem Bau der
-F-Droid-Pipeline für denselben Commit vergleichen (Artefakt `tmp/de.mandari.app_<versionCode>.apk`).
+Prüfen ohne Veröffentlichung: Die SHA-256-Summen der unsignierten APKs eines Probebaus (Artefakte `apk-<Architektur>`)
+mit dem Bau der F-Droid-Pipeline für denselben Commit vergleichen (Artefakt `tmp/de.mandari.app_<versionCode>.apk`).
+
+Vor dem Veröffentlichen startet ein Rauchtest ([scripts/rauchtest.sh](../scripts/rauchtest.sh)) die arm64-APK aus
+dem Bau im Emulator (Android 15, x86_64 mit ARM-Übersetzung) und prüft, dass sie nach 30 Sekunden noch läuft und nicht
+abgestürzt ist. Bildschirmfoto, Oberfläche und Log liegen im Artefakt `rauchtest`.
 
 IzzyOnDroid (eigene Quelle in F-Droid-Apps wie Neo Store oder Droid-ify) übernimmt statt eines eigenen Baus die
 signierte APK aus den GitHub-Veröffentlichungen und ist deshalb in wenigen Tagen erreichbar. Antrag als Issue unter
@@ -119,5 +142,5 @@ Die APK soll unter 30 MB bleiben (Grenze bei IzzyOnDroid). Was sie klein hält:
 - Tab-Symbole unter Android sind Vektorgrafiken aus Lucide, keine Symbolschrift.
 - Nur Pakete, die der Code nutzt: Ein Expo-Paket bringt seinen nativen Teil für jede Architektur mit, auch ungenutzt.
 
-Prüfen: Probebau von Hand starten (Actions, „Release“, „Run workflow“), die APKs aus den Artefakten des Laufs laden.
+Prüfen: die APKs aus den Artefakten eines Probebaus laden (Actions, „Android“; von Hand mit „Run workflow“).
 Mit beiden Architekturen in einer APK waren es seit 1.1.1 rund 24 MB, je Architektur sind es weniger.

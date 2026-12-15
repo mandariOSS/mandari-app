@@ -7,7 +7,7 @@
 #
 # Aufruf im Container (docker run … bash /work/scripts/fdroid-bau.sh …):
 #   fdroid-bau.sh <bauplan.yml> <ausgabeordner> <versionCode> [<versionCode> …]
-# Ergebnis: <ausgabeordner>/de.mandari.app_<versionCode>.apk, unsigniert.
+# Ergebnis: <ausgabeordner>/de.mandari.app_<versionCode>.apk, unsigniert. Den Bauplan selbst prüft fdroid-pruefung.sh.
 set -euxo pipefail
 
 bauplan=$1
