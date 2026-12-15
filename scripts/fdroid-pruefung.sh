@@ -58,6 +58,13 @@ python3 -m venv /opt/schema
 
 if [ "$checkupdates" = --checkupdates ]; then
   # Zum Tag muss F-Droid genau die Version finden, die im Plan steht; sonst schriebe es den Plan um.
+  # checkupdates läuft nur in einem fdroiddata ohne offene Änderungen: den Bericht von rewrite-git-redirects
+  # (codequality.json, nur für GitLab) löschen und unseren Plan in dieser Wegwerf-Kopie vorläufig committen
+  rm -f "$daten/codequality.json"
+  git -C "$daten" status --porcelain
+  git -C "$daten" add --sparse -A
+  git -C "$daten" -c user.name=mandari-ci -c user.email=ci@example.invalid commit -q -m "Probe de.mandari.app"
+  git -C "$daten" status --porcelain
   fdroid checkupdates --auto -v de.mandari.app
   diff -u "$bauplan" "$plan"
 fi
