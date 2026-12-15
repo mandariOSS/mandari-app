@@ -63,7 +63,9 @@ if [ "$checkupdates" = --checkupdates ]; then
   rm -f "$daten/codequality.json"
   git -C "$daten" status --porcelain
   git -C "$daten" add --sparse -A
-  git -C "$daten" -c user.name=mandari-ci -c user.email=ci@example.invalid commit -q -m "Probe de.mandari.app"
+  # Steht unser Plan dort schon genau so, gibt es nichts zu committen
+  git -C "$daten" diff --cached --quiet ||
+    git -C "$daten" -c user.name=mandari-ci -c user.email=ci@example.invalid commit -q -m "Probe de.mandari.app"
   git -C "$daten" status --porcelain
   fdroid checkupdates --auto -v de.mandari.app
   diff -u "$bauplan" "$plan"
