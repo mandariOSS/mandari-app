@@ -6,6 +6,8 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 
 ## Unveröffentlicht
 
+- Du bleibst angemeldet: Die App hat dich bisher nach dem Schließen oft abgemeldet. Wer davon betroffen war, meldet sich einmal neu an
+
 ## 1.1.2 – 14.12.2026
 
 - Noch kleiner: eine eigene APK je Gerätetyp, rund 16 statt 24 MB
