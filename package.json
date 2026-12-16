@@ -1,6 +1,6 @@
 {
   "name": "mandari-app",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
