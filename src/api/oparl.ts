@@ -38,9 +38,10 @@ export async function appBekannt(tokenEndpunkt: string): Promise<boolean> {
   }
 }
 
+/** Serveradresse immer über https; `http://` wird zu `https://`. */
 export function serverNormalisieren(eingabe: string): string {
-  let s = eingabe.trim();
-  if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  let s = eingabe.trim().replace(/^http:\/\//i, 'https://');
+  if (!/^https:\/\//i.test(s)) s = `https://${s}`;
   return s.replace(/\/+$/, '');
 }
 

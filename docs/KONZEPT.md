@@ -94,6 +94,26 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
 - OpenID Connect des mandari-Servers, Code-Ablauf mit PKCE (S256), öffentlicher Client ohne Secret, Systembrowser
   (ASWebAuthenticationSession bzw. Custom Tabs). Rückweg über das eigene Schema `de.mandari.app:/oauth/callback`
   nach RFC 8252; dafür erweitert PR „OIDC: Redirect für native Apps“ die Prüfung im Backend.
+- **Jede Anmeldung neu:** Die App verlangt `prompt=login`, auch wenn der Browser noch angemeldet ist: Passwort oder
+  Passkey und, falls für das Konto eingerichtet, der zweite Faktor. Schreiben in Work verlangt den zweiten Faktor
+  immer (geschützter Scope, prüft der Server). Die neue Anmeldung erzwingt der Server: mandari führt bei
+  `prompt=login` zur Anmeldeseite. `max_age` (zehn Minuten) sorgt dafür, dass `auth_time` im ID-Token steht. Daran
+  prüft die App zusätzlich das Alter der Anmeldung: Zwischen ihr und der Ausstellung des ID-Tokens (`iat`) liegt
+  höchstens die Dauer des Ablaufs, vom Öffnen der Anmeldeseite bis zum Eingang der Tokenantwort (nie mehr als
+  `max_age`), plus fünf Sekunden für das Runden. Ein Server, der `prompt=login` nicht beachtet, könnte damit nur eine
+  Anmeldung kurz vor dem Ablauf wiederverwenden: höchstens so lange davor, wie die Tokenantwort nach ihrer Ausstellung
+  bis zur App brauchte (ein Abruf bricht nach 30 Sekunden ab), plus fünf Sekunden. Unter iOS läuft die Anmeldung in
+  einer flüchtigen Browsersitzung (`preferEphemeralSession`), danach bleibt dort keine Sitzung zurück.
+- **Prüfungen** (`src/auth/pruefung.ts`): Serveradressen nur über https (`http://` wird zu `https://`). Aussteller und
+  alle Anmeldeadressen der Discovery müssen über https auf demselben Host liegen wie der gewählte Server. Die Antwort
+  der Anmeldeseite muss `iss` tragen, wenn der Server es zusagt (RFC 9207). Das ID-Token ist Pflicht und muss
+  Aussteller, Empfänger (`aud`, bei mehreren `azp`), Ablauf, `nonce` und `auth_time` dieser Anmeldung tragen
+  (siehe oben: Alter höchstens die Dauer des Ablaufs bis zur Tokenantwort, nie mehr als `max_age`, plus fünf
+  Sekunden); es kommt über TLS vom Token-Endpunkt des geprüften Servers, die Signatur prüft die App deshalb nicht
+  (OIDC Core 3.1.3.7). Antworten mit Zugangsdaten und die Discovery nimmt sie nur von dessen Ursprung an: Leitet der
+  Server woandershin weiter, verwirft sie die Antwort. Passt etwas nicht, verwirft die App die eben erhaltenen Tokens
+  und bittet den Server, sie zu widerrufen, sofern er dafür eine Adresse nennt. Gelingt das nicht, gelten sie bis zu
+  ihrem Ablauf weiter, die App nutzt sie aber nicht.
 - **Zwei Berechtigungsstufen:** Lesen (`work:lesen`, `ratsdaten:lesen`, `session:lesen`) gilt bis zu 90 Tage.
   Schreiben in Work (`work:schreiben`) ist ein geschützter Scope mit zweitem Faktor und höchstens sieben Tagen; die
   App fordert ihn erst an, wenn jemand etwas ändern will, und hält ihn getrennt vom Lese-Token. Läuft er ab, bleibt
@@ -103,10 +123,9 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
 - **Angemeldet bleiben:** Refresh-Tokens rotieren, ein zweimal benutztes beendet die ganze Kette. Die App erneuert je
   Stufe nur einmal zur Zeit, wiederholt eine Erneuerung nie von selbst und meldet nur ab, wenn der Server die Kette
   ausdrücklich beendet (`invalid_grant`, `invalid_client`, `unauthorized_client`); Netz- und Serverfehler lassen sie
-  stehen. Der Server erneuert nur Ketten mit bekanntem Anmeldezeitpunkt. Deshalb schickt die App `max_age` mit
-  (Lesen sieben Tage, Schreiben zehn Minuten): Eine ältere Browsersitzung ohne gemerkten Zeitpunkt führt dann zur
-  Anmeldeseite, statt eine Kette zu liefern, die nach 15 Minuten endet (bis 1.1.2 der Grund, warum die App nach dem
-  Schließen abgemeldet war).
+  stehen. Der Server erneuert nur Ketten mit bekanntem Anmeldezeitpunkt; da jede Anmeldung frisch ist, kennt er ihn
+  immer (bis 1.1.2 lieferte eine ältere Browsersitzung ohne gemerkten Zeitpunkt eine Kette, die nach 15 Minuten
+  endete, der Grund, warum die App nach dem Schließen abgemeldet war).
 - **App-Sperre** mit Face ID, Touch ID oder Fingerabdruck (abschaltbar), **Sichtschutz** im App-Umschalter für den
   Mandatsbereich.
 - Keine Tracking- oder Analyse-SDKs, keine Werbe-ID, keine Inhalte bei Dritten. Absturzberichte nur selbst gehostet
