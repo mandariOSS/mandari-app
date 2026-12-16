@@ -120,9 +120,23 @@ jobs:
       - name: Bauen wie F-Droid
         run: |
           mkdir -p ausgabe
-          docker run --rm -e ANDROID_HOME=/opt/android-sdk -v "$PWD:/work" \
-            registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie \
-            bash /work/scripts/fdroid-bau.sh /work/bauplan/bau.yml /work/ausgabe ${{ matrix.apk.code }}
+          # Das Plugin-Verzeichnis von Gradle liefert manchmal ein Plugin nicht aus (foojay-resolver-convention,
+          # mehrmals am 16.12.2026). Nur dann neu versuchen; jeder andere Fehler beendet den Schritt sofort.
+          for versuch in 1 2 3; do
+            set +e
+            docker run --rm -e ANDROID_HOME=/opt/android-sdk -v "$PWD:/work" \
+              registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie \
+              bash /work/scripts/fdroid-bau.sh /work/bauplan/bau.yml /work/ausgabe ${{ matrix.apk.code }} 2>&1 | tee bau.log
+            status=${PIPESTATUS[0]}
+            set -e
+            [ "$status" -eq 0 ] && break
+            if [ "$versuch" -lt 3 ] && grep -q "could not resolve plugin artifact" bau.log; then
+              echo "::warning::Gradle-Plugin nicht erreichbar (Versuch $versuch), neuer Versuch in einer Minute"
+              sleep 60
+              continue
+            fi
+            exit "$status"
+          done
           ls -l ausgabe
       - uses: actions/upload-artifact@v5
         with:
