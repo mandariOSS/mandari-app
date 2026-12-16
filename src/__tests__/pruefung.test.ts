@@ -1,0 +1,204 @@
+/// <reference types="node" />
+/**
+ * Sichere Anmeldung: immer Passwort und zweiter Faktor (`prompt=login`), flüchtige Browsersitzung unter iOS, Server
+ * und Anmeldeadressen nur über https vom selben Host, `iss` nach RFC 9207, ID-Token mit Aussteller, Empfänger, Ablauf
+ * und `nonce`. Die Anmeldeseite stellt ein nachgebauter `AuthRequest` dar.
+ */
+import { anmelden } from '@/auth/anmeldung';
+import { antwortPruefen, type Discovery, discoveryPruefen, idTokenPruefen, ursprung } from '@/auth/pruefung';
+import { abmelden, ketteLesen } from '@/auth/tokens';
+
+const mockSpeicher = new Map<string, string>();
+const mockAnfragen: Record<string, unknown>[] = [];
+const mockGeoeffnet: { optionen: Record<string, unknown> }[] = [];
+let mockRueckweg: () => Record<string, unknown>;
+
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
+  getItemAsync: jest.fn(async (k: string) => mockSpeicher.get(k) ?? null),
+  setItemAsync: jest.fn(async (k: string, v: string) => {
+    mockSpeicher.set(k, v);
+  }),
+  deleteItemAsync: jest.fn(async (k: string) => {
+    mockSpeicher.delete(k);
+  }),
+}));
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'nonce-dieser-anmeldung' }));
+jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
+jest.mock('expo-auth-session', () => ({
+  Prompt: { Login: 'login', None: 'none' },
+  CodeChallengeMethod: { S256: 'S256' },
+  makeRedirectUri: () => 'de.mandari.app:/oauth/callback',
+  AuthRequest: class {
+    codeVerifier = 'v'.repeat(43);
+    constructor(konfig: Record<string, unknown>) {
+      mockAnfragen.push(konfig);
+    }
+    async promptAsync(_d: unknown, optionen: Record<string, unknown>) {
+      mockGeoeffnet.push({ optionen });
+      return mockRueckweg();
+    }
+  },
+}));
+
+const SERVER = 'https://mandari.example.org';
+const DISCOVERY: Discovery = {
+  issuer: SERVER,
+  authorization_endpoint: `${SERVER}/oauth/authorize/`,
+  token_endpoint: `${SERVER}/oauth/token/`,
+  revocation_endpoint: `${SERVER}/oauth/revoke/`,
+  authorization_response_iss_parameter_supported: true,
+};
+
+function json(status: number, body: unknown): Response {
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    headers: new Headers({ 'Content-Type': 'application/json' }),
+    json: async () => body,
+  } as Response;
+}
+
+function jwt(nutzlast: Record<string, unknown>): string {
+  const teil = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  return `${teil({ alg: 'RS256', typ: 'JWT' })}.${teil(nutzlast)}.signatur`;
+}
+
+function idToken(abweichend: Record<string, unknown> = {}): string {
+  return jwt({
+    iss: SERVER,
+    aud: 'de.mandari.app',
+    sub: 'person-1',
+    name: 'Erika Muster',
+    exp: Math.floor(Date.now() / 1000) + 600,
+    nonce: 'nonce-dieser-anmeldung',
+    ...abweichend,
+  });
+}
+
+let discovery: Discovery;
+let tokenAntwort: () => Response;
+let eingeloest: number;
+let widerrufen: string[];
+
+beforeEach(async () => {
+  mockSpeicher.clear();
+  mockAnfragen.length = 0;
+  mockGeoeffnet.length = 0;
+  discovery = { ...DISCOVERY };
+  eingeloest = 0;
+  widerrufen = [];
+  mockRueckweg = () => ({ type: 'success', params: { code: 'c1', state: 's', iss: SERVER } });
+  tokenAntwort = () =>
+    json(200, { access_token: 'a1', token_type: 'Bearer', expires_in: 900, refresh_token: 'r1', id_token: idToken() });
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const adresse = String(url);
+    const form = new URLSearchParams(String(init?.body ?? ''));
+    if (adresse.endsWith('/.well-known/openid-configuration')) return json(200, discovery);
+    if (adresse.endsWith('/oauth/revoke/')) {
+      widerrufen.push(form.get('token') ?? '');
+      return json(200, {});
+    }
+    if (adresse.endsWith('/oauth/token/')) {
+      // Prüfung, ob der Server die App kennt (appBekannt): erfundener Code
+      if (form.get('code') === 'pruefung') return json(400, { error: 'invalid_grant' });
+      eingeloest += 1;
+      return tokenAntwort();
+    }
+    return json(404, {});
+  });
+  // Ketten aus dem vorigen Test liegen noch im Speicher des Moduls
+  await abmelden();
+  widerrufen = [];
+  (globalThis.fetch as jest.Mock).mockClear();
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+describe('Anmeldung', () => {
+  it('verlangt jedes Mal Passwort und zweiten Faktor, unter iOS ohne Browsersitzung', async () => {
+    expect(await anmelden(SERVER, 'lesen')).toEqual({ ok: true });
+    expect(mockAnfragen[0]?.prompt).toBe('login');
+    expect(mockAnfragen[0]?.extraParams).toEqual({ nonce: 'nonce-dieser-anmeldung', max_age: '600' });
+    expect(mockAnfragen[0]?.usePKCE).toBe(true);
+    expect(mockGeoeffnet[0]?.optionen.preferEphemeralSession).toBe(true);
+    const k = await ketteLesen('lesen');
+    expect(k?.person?.sub).toBe('person-1');
+  });
+
+  it('ohne ID-Token keine Anmeldung; die Tokens werden widerrufen', async () => {
+    tokenAntwort = () => json(200, { access_token: 'a1', token_type: 'Bearer', refresh_token: 'r1' });
+    const r = await anmelden(SERVER, 'lesen');
+    expect(r.ok).toBe(false);
+    expect(await ketteLesen('lesen')).toBeNull();
+    expect(widerrufen).toEqual(['r1', 'a1']);
+  });
+
+  it.each([
+    ['fremde nonce', { nonce: 'andere' }],
+    ['ohne nonce', { nonce: undefined }],
+    ['anderer Aussteller', { iss: 'https://anderswo.example.org' }],
+    ['für eine andere Anwendung', { aud: 'andere-app' }],
+    ['abgelaufen', { exp: Math.floor(Date.now() / 1000) - 3600 }],
+  ])('lehnt ein ID-Token ab: %s', async (_name, abweichend) => {
+    tokenAntwort = () =>
+      json(200, { access_token: 'a1', token_type: 'Bearer', refresh_token: 'r1', id_token: idToken(abweichend) });
+    expect((await anmelden(SERVER, 'lesen')).ok).toBe(false);
+    expect(await ketteLesen('lesen')).toBeNull();
+  });
+
+  it('löst keinen Code ein, wenn iss fehlt oder nicht passt', async () => {
+    mockRueckweg = () => ({ type: 'success', params: { code: 'c1', state: 's' } });
+    expect((await anmelden(SERVER, 'lesen')).ok).toBe(false);
+    mockRueckweg = () => ({ type: 'success', params: { code: 'c1', state: 's', iss: 'https://anderswo.example.org' } });
+    expect((await anmelden(SERVER, 'lesen')).ok).toBe(false);
+    expect(eingeloest).toBe(0);
+  });
+
+  it('öffnet keine Anmeldeseite, die auf einen anderen Server zeigt', async () => {
+    discovery = { ...DISCOVERY, token_endpoint: 'https://anderswo.example.org/oauth/token/' };
+    expect((await anmelden(SERVER, 'lesen')).ok).toBe(false);
+    discovery = { ...DISCOVERY, authorization_endpoint: 'http://mandari.example.org/oauth/authorize/' };
+    expect((await anmelden(SERVER, 'lesen')).ok).toBe(false);
+    expect(mockGeoeffnet).toHaveLength(0);
+  });
+
+  it('meldet nie über http an', async () => {
+    const r = await anmelden('http://mandari.example.org', 'lesen');
+    expect(r).toEqual({ ok: false, grund: 'fehler', meldung: 'Die Anmeldung geht nur über eine sichere Verbindung (https).' });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('Prüfungen', () => {
+  it('nimmt nur https mit eindeutigem Host als Ursprung', () => {
+    expect(ursprung('https://Mandari.de/oauth/token/')).toBe('https://mandari.de');
+    expect(ursprung('https://mandari.de')).toBe('https://mandari.de');
+    expect(ursprung('http://mandari.de/')).toBeNull();
+    expect(ursprung('https://mandari.de@anderswo.example.org/')).toBeNull();
+    expect(ursprung(undefined)).toBeNull();
+  });
+
+  it('verlangt dieselbe Adresse für Aussteller und alle Endpunkte', () => {
+    expect(discoveryPruefen(DISCOVERY, SERVER)).toBeNull();
+    expect(discoveryPruefen({ ...DISCOVERY, issuer: 'https://anderswo.example.org' }, SERVER)).not.toBeNull();
+    expect(discoveryPruefen({ ...DISCOVERY, revocation_endpoint: 'https://x.example.org/r' }, SERVER)).not.toBeNull();
+  });
+
+  it('verlangt iss nur, wenn der Server es zusagt', () => {
+    const ohne = { ...DISCOVERY, authorization_response_iss_parameter_supported: false };
+    expect(antwortPruefen({ code: 'c' }, ohne)).toBe(true);
+    expect(antwortPruefen({ code: 'c' }, DISCOVERY)).toBe(false);
+    expect(antwortPruefen({ code: 'c', iss: SERVER }, DISCOVERY)).toBe(true);
+  });
+
+  it('verlangt azp bei mehreren Empfängern', () => {
+    const erwartet = { issuer: SERVER, clientId: 'de.mandari.app', nonce: 'nonce-dieser-anmeldung' };
+    expect(idTokenPruefen(idToken({ aud: ['de.mandari.app', 'andere'] }), erwartet)).toBeNull();
+    expect(idTokenPruefen(idToken({ aud: ['de.mandari.app', 'andere'], azp: 'de.mandari.app' }), erwartet)?.sub).toBe(
+      'person-1',
+    );
+    expect(idTokenPruefen('kein.token', erwartet)).toBeNull();
+  });
+});

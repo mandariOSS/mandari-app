@@ -97,24 +97,6 @@ async function ketteSchreiben(stufe: Stufe, k: Kette | null): Promise<void> {
   melden();
 }
 
-/** Liest Name und E-Mail aus dem ID-Token. Es kam direkt vom Token-Endpunkt über TLS (OIDC Core 3.1.3.7). */
-export function idTokenLesen(idToken: string | undefined): (Person & { nonce?: string }) | null {
-  if (!idToken) return null;
-  try {
-    const teil = idToken.split('.')[1] ?? '';
-    const b64 = teil.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(teil.length / 4) * 4, '=');
-    const json = decodeURIComponent(
-      Array.from(atob(b64))
-        .map((c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`)
-        .join(''),
-    );
-    const d = JSON.parse(json) as { sub: string; name?: string; email?: string; nonce?: string };
-    return { sub: d.sub, name: d.name ?? null, email: d.email ?? null, nonce: d.nonce };
-  } catch {
-    return null;
-  }
-}
-
 export async function ketteAnlegen(
   stufe: Stufe,
   t: TokenAntwort,

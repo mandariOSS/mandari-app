@@ -6,6 +6,8 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 
 ## Unveröffentlicht
 
+- Sichere Anmeldung: Du meldest dich jedes Mal mit Passwort und zweitem Faktor an, auch wenn der Browser noch angemeldet ist. Die App prüft den Server und seine Antwort strenger und verbindet sich nur noch über https
+
 ## 1.1.3 – 15.12.2026
 
 - Du bleibst angemeldet: Die App hat dich bisher nach dem Schließen oft abgemeldet. Wer davon betroffen war, meldet sich einmal neu an
