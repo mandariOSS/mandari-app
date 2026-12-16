@@ -80,7 +80,7 @@ describe('Anmeldung', () => {
     const jetzt = Math.floor(Date.now() / 1000);
     const daten = { iss: 'https://m.example.org', aud: 'app', exp: jetzt + 60, iat: jetzt, auth_time: jetzt - 5, nonce: 'n' };
     const teil = Buffer.from(JSON.stringify({ ...daten, sub: 'p1', name: 'Jörg Müller', email: 'j@example.org' })).toString('base64url');
-    const erwartet = { issuer: 'https://m.example.org', clientId: 'app', nonce: 'n', dauerS: 30 };
+    const erwartet = { issuer: 'https://m.example.org', clientId: 'app', nonce: 'n', dauerS: 30, maxAlterS: 600 };
     expect(idTokenPruefen(`kopf.${teil}.sig`, erwartet)).toEqual({ sub: 'p1', name: 'Jörg Müller', email: 'j@example.org' });
     expect(idTokenPruefen('kaputt', erwartet)).toBeNull();
   });

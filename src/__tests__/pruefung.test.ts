@@ -1,8 +1,9 @@
 /// <reference types="node" />
 /**
- * Sichere Anmeldung: immer Passwort und zweiter Faktor (`prompt=login`), flüchtige Browsersitzung unter iOS, Server
- * und Anmeldeadressen nur über https vom selben Host, `iss` nach RFC 9207, ID-Token mit Aussteller, Empfänger, Ablauf
- * und `nonce`. Die Anmeldeseite stellt ein nachgebauter `AuthRequest` dar.
+ * Sichere Anmeldung: jedes Mal neu (`prompt=login`; Passwort oder Passkey und, falls eingerichtet, den zweiten Faktor
+ * fragt die Anmeldeseite des Servers ab), flüchtige Browsersitzung unter iOS, Server und Anmeldeadressen nur über https
+ * vom selben Host, `iss` nach RFC 9207, ID-Token mit Aussteller, Empfänger, Ablauf, `nonce` und einer Anmeldung in
+ * diesem Ablauf. Die Anmeldeseite stellt ein nachgebauter `AuthRequest` dar.
  */
 import { anmelden } from '@/auth/anmeldung';
 import { antwortPruefen, type Discovery, discoveryPruefen, idTokenPruefen, ursprung } from '@/auth/pruefung';
@@ -119,7 +120,7 @@ beforeEach(async () => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('Anmeldung', () => {
-  it('verlangt jedes Mal Passwort und zweiten Faktor, unter iOS ohne Browsersitzung', async () => {
+  it('verlangt jedes Mal eine neue Anmeldung (prompt=login), unter iOS ohne Browsersitzung', async () => {
     expect(await anmelden(SERVER, 'lesen')).toEqual({ ok: true });
     expect(mockAnfragen[0]?.prompt).toBe('login');
     expect(mockAnfragen[0]?.extraParams).toEqual({ nonce: 'nonce-dieser-anmeldung', max_age: '600' });
@@ -146,6 +147,7 @@ describe('Anmeldung', () => {
     ['ohne auth_time', { auth_time: undefined }],
     ['ohne iat', { iat: undefined }],
     ['Anmeldung vor diesem Ablauf', { auth_time: Math.floor(Date.now() / 1000) - 300 }],
+    ['Anmeldung kurz vor diesem Ablauf', { auth_time: Math.floor(Date.now() / 1000) - 30 }],
   ])('lehnt ein ID-Token ab: %s', async (_name, abweichend) => {
     tokenAntwort = () =>
       json(200, { access_token: 'a1', token_type: 'Bearer', refresh_token: 'r1', id_token: idToken(abweichend) });
@@ -185,6 +187,10 @@ describe('Prüfungen', () => {
     expect(ursprung('https://Mandari.de/oauth/token/')).toBe('https://mandari.de');
     expect(ursprung('https://mandari.de')).toBe('https://mandari.de');
     expect(ursprung('https://mandari.de:443/oauth/')).toBe('https://mandari.de');
+    expect(ursprung('https://mandari.de:0443')).toBe('https://mandari.de');
+    expect(ursprung('https://mandari.de:abc/')).toBeNull();
+    expect(ursprung('https://mandari.de:70000/')).toBeNull();
+    expect(ursprung('https://[::1]:443/')).toBe('https://[::1]');
     expect(ursprung('https://mandari.de:8443/')).toBe('https://mandari.de:8443');
     expect(ursprung('https://:443/')).toBeNull();
     expect(ursprung('http://mandari.de/')).toBeNull();
@@ -205,8 +211,18 @@ describe('Prüfungen', () => {
     expect(antwortPruefen({ code: 'c', iss: SERVER }, DISCOVERY)).toBe(true);
   });
 
+  it('begrenzt das Alter der Anmeldung auch bei langem Ablauf auf max_age', () => {
+    const jetzt = Math.floor(Date.now() / 1000);
+    const erwartet = { issuer: SERVER, clientId: 'de.mandari.app', nonce: 'nonce-dieser-anmeldung', maxAlterS: 600 };
+    // 20 Minuten an der Anmeldeseite, die Anmeldung liegt bei der Ausstellung 15 Minuten zurück
+    const alt = idToken({ iat: jetzt, auth_time: jetzt - 900 });
+    expect(idTokenPruefen(alt, { ...erwartet, dauerS: 1200 })).toBeNull();
+    const frisch = idToken({ iat: jetzt, auth_time: jetzt - 60 });
+    expect(idTokenPruefen(frisch, { ...erwartet, dauerS: 1200 })?.sub).toBe('person-1');
+  });
+
   it('verlangt azp bei mehreren Empfängern', () => {
-    const erwartet = { issuer: SERVER, clientId: 'de.mandari.app', nonce: 'nonce-dieser-anmeldung', dauerS: 30 };
+    const erwartet = { issuer: SERVER, clientId: 'de.mandari.app', nonce: 'nonce-dieser-anmeldung', dauerS: 30, maxAlterS: 600 };
     expect(idTokenPruefen(idToken({ aud: ['de.mandari.app', 'andere'] }), erwartet)).toBeNull();
     expect(idTokenPruefen(idToken({ aud: ['de.mandari.app', 'andere'], azp: 'de.mandari.app' }), erwartet)?.sub).toBe(
       'person-1',
