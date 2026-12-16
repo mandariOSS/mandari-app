@@ -94,6 +94,15 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
 - OpenID Connect des mandari-Servers, Code-Ablauf mit PKCE (S256), öffentlicher Client ohne Secret, Systembrowser
   (ASWebAuthenticationSession bzw. Custom Tabs). Rückweg über das eigene Schema `de.mandari.app:/oauth/callback`
   nach RFC 8252; dafür erweitert PR „OIDC: Redirect für native Apps“ die Prüfung im Backend.
+- **Jede Anmeldung mit Passwort und zweitem Faktor:** Die App verlangt `prompt=login` (dazu `max_age` zehn Minuten für
+  Server, die es nicht beachten), auch wenn der Browser noch angemeldet ist. Unter iOS läuft die Anmeldung in einer
+  flüchtigen Browsersitzung (`preferEphemeralSession`), danach bleibt dort keine Sitzung zurück.
+- **Prüfungen** (`src/auth/pruefung.ts`): Serveradressen nur über https (`http://` wird zu `https://`). Aussteller und
+  alle Anmeldeadressen der Discovery müssen über https auf demselben Host liegen wie der gewählte Server. Die Antwort
+  der Anmeldeseite muss `iss` tragen, wenn der Server es zusagt (RFC 9207). Das ID-Token ist Pflicht und muss
+  Aussteller, Empfänger (`aud`, bei mehreren `azp`), Ablauf und `nonce` dieser Anmeldung tragen; es kommt direkt vom
+  Token-Endpunkt über TLS, die Signatur prüft die App deshalb nicht (OIDC Core 3.1.3.7). Passt etwas nicht, widerruft
+  die App die eben erhaltenen Tokens.
 - **Zwei Berechtigungsstufen:** Lesen (`work:lesen`, `ratsdaten:lesen`, `session:lesen`) gilt bis zu 90 Tage.
   Schreiben in Work (`work:schreiben`) ist ein geschützter Scope mit zweitem Faktor und höchstens sieben Tagen; die
   App fordert ihn erst an, wenn jemand etwas ändern will, und hält ihn getrennt vom Lese-Token. Läuft er ab, bleibt
@@ -103,10 +112,9 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
 - **Angemeldet bleiben:** Refresh-Tokens rotieren, ein zweimal benutztes beendet die ganze Kette. Die App erneuert je
   Stufe nur einmal zur Zeit, wiederholt eine Erneuerung nie von selbst und meldet nur ab, wenn der Server die Kette
   ausdrücklich beendet (`invalid_grant`, `invalid_client`, `unauthorized_client`); Netz- und Serverfehler lassen sie
-  stehen. Der Server erneuert nur Ketten mit bekanntem Anmeldezeitpunkt. Deshalb schickt die App `max_age` mit
-  (Lesen sieben Tage, Schreiben zehn Minuten): Eine ältere Browsersitzung ohne gemerkten Zeitpunkt führt dann zur
-  Anmeldeseite, statt eine Kette zu liefern, die nach 15 Minuten endet (bis 1.1.2 der Grund, warum die App nach dem
-  Schließen abgemeldet war).
+  stehen. Der Server erneuert nur Ketten mit bekanntem Anmeldezeitpunkt; da jede Anmeldung frisch ist, kennt er ihn
+  immer (bis 1.1.2 lieferte eine ältere Browsersitzung ohne gemerkten Zeitpunkt eine Kette, die nach 15 Minuten
+  endete, der Grund, warum die App nach dem Schließen abgemeldet war).
 - **App-Sperre** mit Face ID, Touch ID oder Fingerabdruck (abschaltbar), **Sichtschutz** im App-Umschalter für den
   Mandatsbereich.
 - Keine Tracking- oder Analyse-SDKs, keine Werbe-ID, keine Inhalte bei Dritten. Absturzberichte nur selbst gehostet

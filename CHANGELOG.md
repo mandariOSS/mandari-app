@@ -6,6 +6,7 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 
 ## Unveröffentlicht
 
+- Sichere Anmeldung: Du meldest dich jedes Mal mit Passwort und zweitem Faktor an, auch wenn der Browser noch angemeldet ist. Die App prüft den Server und seine Antwort strenger und verbindet sich nur noch über https
 - Aufgaben zeigen ihre Checkliste zum Abhaken, alle Zuständigen und den Weg zum Antrag oder zur Fraktionssitzung (mit mandari ab 0.16)
 - Fraktionssitzungen zeigen deine bisherige Zu- oder Absage
 - Beim Anlegen und Bearbeiten einer Aufgabe wählst du, wer zuständig ist (mit mandari ab 0.16)

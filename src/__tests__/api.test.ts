@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { ApiFehler, abrufen } from '@/api/http';
 import { appBekannt, serverNormalisieren, uuidAus } from '@/api/oparl';
-import { idTokenLesen } from '@/auth/tokens';
+import { idTokenPruefen } from '@/auth/pruefung';
 import { sitzungstitel } from '@/sync/kommune';
 
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
@@ -22,6 +22,7 @@ describe('Schnittstelle', () => {
   it('normalisiert Serveradressen', () => {
     expect(serverNormalisieren('mandari.example.org/')).toBe('https://mandari.example.org');
     expect(serverNormalisieren(' https://mandari.de ')).toBe('https://mandari.de');
+    expect(serverNormalisieren('http://mandari.example.org')).toBe('https://mandari.example.org');
   });
 
   it('liest die UUID aus OParl-Adressen', () => {
@@ -76,9 +77,11 @@ describe('Anmeldung', () => {
   });
 
   it('liest Name und E-Mail aus dem ID-Token, auch mit Umlauten', () => {
-    const teil = Buffer.from(JSON.stringify({ sub: 'p1', name: 'Jörg Müller', email: 'j@example.org', nonce: 'n' })).toString('base64url');
-    expect(idTokenLesen(`kopf.${teil}.sig`)).toEqual({ sub: 'p1', name: 'Jörg Müller', email: 'j@example.org', nonce: 'n' });
-    expect(idTokenLesen('kaputt')).toBeNull();
+    const daten = { iss: 'https://m.example.org', aud: 'app', exp: Date.now() / 1000 + 60, nonce: 'n' };
+    const teil = Buffer.from(JSON.stringify({ ...daten, sub: 'p1', name: 'Jörg Müller', email: 'j@example.org' })).toString('base64url');
+    const erwartet = { issuer: 'https://m.example.org', clientId: 'app', nonce: 'n' };
+    expect(idTokenPruefen(`kopf.${teil}.sig`, erwartet)).toEqual({ sub: 'p1', name: 'Jörg Müller', email: 'j@example.org' });
+    expect(idTokenPruefen('kaputt', erwartet)).toBeNull();
   });
 });
 
