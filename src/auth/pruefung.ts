@@ -1,7 +1,8 @@
 /**
  * Prüfungen der Anmeldung: Server und Anmeldeadressen nur über https und vom selben Host, die Antwort der Anmeldeseite
  * (RFC 9207) und das ID-Token (OIDC Core 3.1.3.7). Das ID-Token kommt direkt vom Token-Endpunkt über TLS; seine
- * Signatur prüft die App deshalb nicht, wohl aber Aussteller, Empfänger, Ablauf und `nonce`.
+ * Signatur prüft die App deshalb nicht, wohl aber Aussteller, Empfänger, Ablauf, `nonce` und dass die Anmeldung
+ * (`auth_time`) in diesem Ablauf stattfand.
  */
 import type { Person } from './tokens';
 
@@ -16,12 +17,18 @@ export type Discovery = {
 
 /** Spielraum für abweichende Uhren beim Ablauf des ID-Tokens */
 const UHR_SPIELRAUM_S = 120;
+/** Spielraum zwischen Anmeldung und Ausstellung des ID-Tokens über die Dauer des Ablaufs hinaus (Netz, Weiterleitungen) */
+const ABLAUF_SPIELRAUM_S = 60;
 
-/** Schema und Host einer https-Adresse in Kleinbuchstaben; `null` ohne https. */
+/**
+ * Ursprung einer https-Adresse (RFC 6454): Schema und Host in Kleinbuchstaben, Port 443 wie ohne Port. `null` ohne
+ * https, mit Zugangsdaten in der Adresse oder ohne Host.
+ */
 export function ursprung(adresse: unknown): string | null {
   if (typeof adresse !== 'string') return null;
   const m = /^https:\/\/([^/?#\s@]+)(?:[/?#]|$)/i.exec(adresse.trim());
-  return m?.[1] ? `https://${m[1].toLowerCase()}` : null;
+  const host = m?.[1]?.toLowerCase().replace(/:443$/, '');
+  return host && !host.startsWith(':') ? `https://${host}` : null;
 }
 
 /** Passt die Discovery zum gewählten Server? `null`: ja, sonst der Grund. */
@@ -61,11 +68,13 @@ export function jwtNutzlast(token: string): Record<string, unknown> | null {
 
 /**
  * ID-Token aus der Antwort des Token-Endpunkts prüfen (OIDC Core 3.1.3.7): Es muss da sein, vom Server stammen, für die
- * App ausgestellt, nicht abgelaufen sein und die `nonce` dieser Anmeldung tragen. Ergebnis: die Person oder `null`.
+ * App ausgestellt, nicht abgelaufen sein und die `nonce` dieser Anmeldung tragen. Die Anmeldung (`auth_time`) muss in
+ * diesem Ablauf stattgefunden haben: Zwischen ihr und der Ausstellung (`iat`, beides nach der Uhr des Servers) liegt
+ * höchstens `dauerS`, die Zeit seit dem Öffnen der Anmeldeseite, plus Spielraum. Ergebnis: die Person oder `null`.
  */
 export function idTokenPruefen(
   idToken: string | undefined,
-  erwartet: { issuer: string; clientId: string; nonce: string; jetzt?: number },
+  erwartet: { issuer: string; clientId: string; nonce: string; dauerS: number; jetzt?: number },
 ): Person | null {
   if (!idToken) return null;
   const d = jwtNutzlast(idToken);
@@ -77,6 +86,9 @@ export function idTokenPruefen(
   if (d.azp !== undefined && d.azp !== erwartet.clientId) return null;
   if (typeof d.exp !== 'number' || d.exp * 1000 < (erwartet.jetzt ?? Date.now()) - UHR_SPIELRAUM_S * 1000) return null;
   if (d.nonce !== erwartet.nonce) return null;
+  if (typeof d.iat !== 'number' || typeof d.auth_time !== 'number') return null;
+  if (d.auth_time > d.iat + ABLAUF_SPIELRAUM_S) return null;
+  if (d.iat - d.auth_time > erwartet.dauerS + ABLAUF_SPIELRAUM_S) return null;
   return {
     sub: d.sub,
     name: typeof d.name === 'string' ? d.name : null,

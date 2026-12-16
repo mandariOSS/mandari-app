@@ -1,8 +1,8 @@
 /**
  * Anmeldung im Systembrowser (RFC 8252): Code-Ablauf mit PKCE (S256), `state` und `nonce`, ohne Client-Secret.
- * Die Seite von mandari fragt Passwort und zweiten Faktor selbst ab; die App sieht beides nie. Jede Anmeldung verlangt
- * beides neu (`prompt=login`), auch wenn der Browser noch angemeldet ist; unter iOS läuft sie in einer flüchtigen
- * Browsersitzung. Geprüft werden Server, Antwort und ID-Token ({@link ./pruefung}).
+ * Die Seite von mandari fragt Passwort oder Passkey und, falls eingerichtet, den zweiten Faktor selbst ab; die App
+ * sieht nichts davon. Jede Anmeldung ist neu (`prompt=login`), auch wenn der Browser noch angemeldet ist; unter iOS
+ * läuft sie in einer flüchtigen Browsersitzung. Geprüft werden Server, Antwort und ID-Token ({@link ./pruefung}).
  */
 import * as AuthSession from 'expo-auth-session';
 import * as Crypto from 'expo-crypto';
@@ -17,7 +17,7 @@ import { ketteAnlegen, type Stufe, type TokenAntwort } from './tokens';
 
 WebBrowser.maybeCompleteAuthSession();
 
-/** Höchstalter der Anmeldung im Browser in Sekunden, falls ein Server `prompt=login` nicht beachtet */
+/** Höchstalter der Anmeldung in Sekunden; verlangt `auth_time` im ID-Token (OIDC Core 3.1.2.1) */
 const MAX_ALTER = 10 * 60;
 
 const NICHT_BESTAETIGT = 'Die Anmeldung ließ sich nicht bestätigen.';
@@ -59,12 +59,13 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     scopes: stufe === 'schreiben' ? SCOPES_SCHREIBEN : SCOPES_LESEN,
     usePKCE: true,
     codeChallengeMethod: AuthSession.CodeChallengeMethod.S256,
-    // Immer Passwort und zweiter Faktor, nie still aus einer Sitzung im Browser (OIDC Core 3.1.2.1). max_age dazu für
-    // Server, die prompt=login nicht beachten; der Anmeldezeitpunkt kommt so in jedem Fall in die Kette (auth_time).
+    // Immer neu anmelden, nie still aus einer Sitzung im Browser (OIDC Core 3.1.2.1). Mit max_age gehört auth_time ins
+    // ID-Token; daran prüft die App, dass die Anmeldung in diesem Ablauf stattfand.
     prompt: AuthSession.Prompt.Login,
     extraParams: { nonce, max_age: String(MAX_ALTER) },
   });
   // iOS: eigene Browsersitzung ohne Cookies des Browsers; nach der Anmeldung bleibt dort keine Sitzung zurück
+  const beginn = Date.now();
   const antwort = await anfrage.promptAsync(
     { authorizationEndpoint: d.authorization_endpoint },
     { preferEphemeralSession: true },
@@ -93,7 +94,8 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     });
     const t = r.daten;
     if (!t?.access_token) throw new ApiFehler(r.status, 'Keine Tokens erhalten.', undefined, 'server');
-    const person = idTokenPruefen(t.id_token, { issuer: d.issuer, clientId: CLIENT_ID, nonce });
+    const dauerS = Math.ceil((Date.now() - beginn) / 1000);
+    const person = idTokenPruefen(t.id_token, { issuer: d.issuer, clientId: CLIENT_ID, nonce, dauerS });
     if (!person) {
       await verwerfen(d, t);
       return { ok: false, grund: 'fehler', meldung: NICHT_BESTAETIGT };

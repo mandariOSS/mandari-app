@@ -94,13 +94,17 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
 - OpenID Connect des mandari-Servers, Code-Ablauf mit PKCE (S256), öffentlicher Client ohne Secret, Systembrowser
   (ASWebAuthenticationSession bzw. Custom Tabs). Rückweg über das eigene Schema `de.mandari.app:/oauth/callback`
   nach RFC 8252; dafür erweitert PR „OIDC: Redirect für native Apps“ die Prüfung im Backend.
-- **Jede Anmeldung mit Passwort und zweitem Faktor:** Die App verlangt `prompt=login` (dazu `max_age` zehn Minuten für
-  Server, die es nicht beachten), auch wenn der Browser noch angemeldet ist. Unter iOS läuft die Anmeldung in einer
-  flüchtigen Browsersitzung (`preferEphemeralSession`), danach bleibt dort keine Sitzung zurück.
+- **Jede Anmeldung neu:** Die App verlangt `prompt=login`, auch wenn der Browser noch angemeldet ist: Passwort oder
+  Passkey und, falls für das Konto eingerichtet, der zweite Faktor. Schreiben in Work verlangt den zweiten Faktor
+  immer (geschützter Scope, prüft der Server). `max_age` (zehn Minuten) sorgt dafür, dass `auth_time` im ID-Token
+  steht; die App prüft daran, dass die Anmeldung in diesem Ablauf stattfand, auch bei einem Server, der `prompt=login`
+  nicht beachtet. Unter iOS läuft die Anmeldung in einer flüchtigen Browsersitzung (`preferEphemeralSession`), danach
+  bleibt dort keine Sitzung zurück.
 - **Prüfungen** (`src/auth/pruefung.ts`): Serveradressen nur über https (`http://` wird zu `https://`). Aussteller und
   alle Anmeldeadressen der Discovery müssen über https auf demselben Host liegen wie der gewählte Server. Die Antwort
   der Anmeldeseite muss `iss` tragen, wenn der Server es zusagt (RFC 9207). Das ID-Token ist Pflicht und muss
-  Aussteller, Empfänger (`aud`, bei mehreren `azp`), Ablauf und `nonce` dieser Anmeldung tragen; es kommt direkt vom
+  Aussteller, Empfänger (`aud`, bei mehreren `azp`), Ablauf, `nonce` und `auth_time` dieser Anmeldung tragen
+  (zwischen `auth_time` und `iat` höchstens die Dauer des Ablaufs plus eine Minute); es kommt direkt vom
   Token-Endpunkt über TLS, die Signatur prüft die App deshalb nicht (OIDC Core 3.1.3.7). Passt etwas nicht, widerruft
   die App die eben erhaltenen Tokens.
 - **Zwei Berechtigungsstufen:** Lesen (`work:lesen`, `ratsdaten:lesen`, `session:lesen`) gilt bis zu 90 Tage.

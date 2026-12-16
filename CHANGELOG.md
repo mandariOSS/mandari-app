@@ -8,7 +8,7 @@ deshalb kurz und aus Sicht der Nutzerinnen und Nutzer.
 
 ## 1.1.4 – 16.12.2026
 
-- Sichere Anmeldung: Du meldest dich jedes Mal mit Passwort und zweitem Faktor an, auch wenn der Browser noch angemeldet ist. Die App prüft den Server und seine Antwort strenger und verbindet sich nur noch über https
+- Sichere Anmeldung: Du meldest dich jedes Mal neu an, mit Passwort oder Passkey und, falls eingerichtet, dem zweiten Faktor, auch wenn der Browser noch angemeldet ist. Die App prüft den Server und seine Antwort strenger und verbindet sich nur noch über https
 
 ## 1.1.3 – 15.12.2026
 
