@@ -72,6 +72,8 @@ function idToken(abweichend: Record<string, unknown> = {}): string {
     sub: 'person-1',
     name: 'Erika Muster',
     exp: Math.floor(Date.now() / 1000) + 600,
+    iat: Math.floor(Date.now() / 1000),
+    auth_time: Math.floor(Date.now() / 1000) - 5,
     nonce: 'nonce-dieser-anmeldung',
     ...abweichend,
   });
@@ -141,6 +143,9 @@ describe('Anmeldung', () => {
     ['anderer Aussteller', { iss: 'https://anderswo.example.org' }],
     ['für eine andere Anwendung', { aud: 'andere-app' }],
     ['abgelaufen', { exp: Math.floor(Date.now() / 1000) - 3600 }],
+    ['ohne auth_time', { auth_time: undefined }],
+    ['ohne iat', { iat: undefined }],
+    ['Anmeldung vor diesem Ablauf', { auth_time: Math.floor(Date.now() / 1000) - 300 }],
   ])('lehnt ein ID-Token ab: %s', async (_name, abweichend) => {
     tokenAntwort = () =>
       json(200, { access_token: 'a1', token_type: 'Bearer', refresh_token: 'r1', id_token: idToken(abweichend) });
@@ -164,6 +169,10 @@ describe('Anmeldung', () => {
     expect(mockGeoeffnet).toHaveLength(0);
   });
 
+  it('nimmt Port 443 wie keinen Port', async () => {
+    expect(await anmelden(`${SERVER}:443`, 'lesen')).toEqual({ ok: true });
+  });
+
   it('meldet nie über http an', async () => {
     const r = await anmelden('http://mandari.example.org', 'lesen');
     expect(r).toEqual({ ok: false, grund: 'fehler', meldung: 'Die Anmeldung geht nur über eine sichere Verbindung (https).' });
@@ -175,6 +184,9 @@ describe('Prüfungen', () => {
   it('nimmt nur https mit eindeutigem Host als Ursprung', () => {
     expect(ursprung('https://Mandari.de/oauth/token/')).toBe('https://mandari.de');
     expect(ursprung('https://mandari.de')).toBe('https://mandari.de');
+    expect(ursprung('https://mandari.de:443/oauth/')).toBe('https://mandari.de');
+    expect(ursprung('https://mandari.de:8443/')).toBe('https://mandari.de:8443');
+    expect(ursprung('https://:443/')).toBeNull();
     expect(ursprung('http://mandari.de/')).toBeNull();
     expect(ursprung('https://mandari.de@anderswo.example.org/')).toBeNull();
     expect(ursprung(undefined)).toBeNull();
@@ -194,7 +206,7 @@ describe('Prüfungen', () => {
   });
 
   it('verlangt azp bei mehreren Empfängern', () => {
-    const erwartet = { issuer: SERVER, clientId: 'de.mandari.app', nonce: 'nonce-dieser-anmeldung' };
+    const erwartet = { issuer: SERVER, clientId: 'de.mandari.app', nonce: 'nonce-dieser-anmeldung', dauerS: 30 };
     expect(idTokenPruefen(idToken({ aud: ['de.mandari.app', 'andere'] }), erwartet)).toBeNull();
     expect(idTokenPruefen(idToken({ aud: ['de.mandari.app', 'andere'], azp: 'de.mandari.app' }), erwartet)?.sub).toBe(
       'person-1',
