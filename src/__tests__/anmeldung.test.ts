@@ -50,26 +50,30 @@ function serverStarten(): void {
   server = { gueltig: new Set(['r1']), verbraucht: new Set(), nr: 1, aufrufe: 0, widerrufen: [], stoerung: null };
   host += 1;
   endpunkt = `https://t${host}.example.org`;
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
-    const form = new URLSearchParams(String(init?.body ?? ''));
-    if (String(url).endsWith('/revoke')) {
-      server.widerrufen.push(form.get('token') ?? '');
-      return json(200, {});
-    }
-    server.aufrufe += 1;
-    if (server.stoerung) return server.stoerung();
-    const rt = form.get('refresh_token') ?? '';
-    if (!server.gueltig.has(rt)) {
-      // Schon benutzt: Die ganze Kette endet (REFRESH_TOKEN_REUSE_PROTECTION)
-      if (server.verbraucht.has(rt)) server.gueltig.clear();
-      return json(400, { error: 'invalid_grant', error_description: 'Invalid grant' });
-    }
-    server.gueltig.delete(rt);
-    server.verbraucht.add(rt);
-    server.nr += 1;
-    server.gueltig.add(`r${server.nr}`);
-    return json(200, { access_token: `a${server.nr}`, token_type: 'Bearer', expires_in: 900, refresh_token: `r${server.nr}` });
-  });
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (url, init) => Object.assign(await antworten(String(url), init), { url: String(url) }));
+}
+
+async function antworten(url: string, init?: RequestInit): Promise<Response> {
+  const form = new URLSearchParams(String(init?.body ?? ''));
+  if (url.endsWith('/revoke')) {
+    server.widerrufen.push(form.get('token') ?? '');
+    return json(200, {});
+  }
+  server.aufrufe += 1;
+  if (server.stoerung) return server.stoerung();
+  const rt = form.get('refresh_token') ?? '';
+  if (!server.gueltig.has(rt)) {
+    // Schon benutzt: Die ganze Kette endet (REFRESH_TOKEN_REUSE_PROTECTION)
+    if (server.verbraucht.has(rt)) server.gueltig.clear();
+    return json(400, { error: 'invalid_grant', error_description: 'Invalid grant' });
+  }
+  server.gueltig.delete(rt);
+  server.verbraucht.add(rt);
+  server.nr += 1;
+  server.gueltig.add(`r${server.nr}`);
+  return json(200, { access_token: `a${server.nr}`, token_type: 'Bearer', expires_in: 900, refresh_token: `r${server.nr}` });
 }
 
 /** Frisch geladene Module, wie nach einem Neustart der App; der Speicher bleibt. */

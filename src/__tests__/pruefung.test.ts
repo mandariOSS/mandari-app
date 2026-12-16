@@ -52,6 +52,11 @@ const DISCOVERY: Discovery = {
   authorization_response_iss_parameter_supported: true,
 };
 
+/** Wie im echten Netz: Die Antwort trägt die Adresse, von der sie kam */
+function mitAdresse(adresse: string, antwort: Response): Response {
+  return antwort.url ? antwort : Object.assign(antwort, { url: adresse });
+}
+
 function json(status: number, body: unknown): Response {
   return {
     status,
@@ -95,8 +100,7 @@ beforeEach(async () => {
   mockRueckweg = () => ({ type: 'success', params: { code: 'c1', state: 's', iss: SERVER } });
   tokenAntwort = () =>
     json(200, { access_token: 'a1', token_type: 'Bearer', expires_in: 900, refresh_token: 'r1', id_token: idToken() });
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
-    const adresse = String(url);
+  const server = async (adresse: string, init?: RequestInit): Promise<Response> => {
     const form = new URLSearchParams(String(init?.body ?? ''));
     if (adresse.endsWith('/.well-known/openid-configuration')) return json(200, discovery);
     if (adresse.endsWith('/oauth/revoke/')) {
@@ -110,7 +114,8 @@ beforeEach(async () => {
       return tokenAntwort();
     }
     return json(404, {});
-  });
+  };
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => mitAdresse(String(url), await server(String(url), init)));
   // Ketten aus dem vorigen Test liegen noch im Speicher des Moduls
   await abmelden();
   widerrufen = [];
