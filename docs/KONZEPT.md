@@ -109,8 +109,11 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
   der Anmeldeseite muss `iss` tragen, wenn der Server es zusagt (RFC 9207). Das ID-Token ist Pflicht und muss
   Aussteller, Empfänger (`aud`, bei mehreren `azp`), Ablauf, `nonce` und `auth_time` dieser Anmeldung tragen
   (siehe oben: Alter höchstens die Dauer des Ablaufs bis zur Tokenantwort, nie mehr als `max_age`, plus fünf
-  Sekunden); es kommt direkt vom Token-Endpunkt über TLS, die Signatur prüft die App deshalb nicht (OIDC Core
-  3.1.3.7). Passt etwas nicht, widerruft die App die eben erhaltenen Tokens.
+  Sekunden); es kommt über TLS vom Token-Endpunkt des geprüften Servers, die Signatur prüft die App deshalb nicht
+  (OIDC Core 3.1.3.7). Antworten mit Zugangsdaten und die Discovery nimmt sie nur von dessen Ursprung an: Leitet der
+  Server woandershin weiter, verwirft sie die Antwort. Passt etwas nicht, verwirft die App die eben erhaltenen Tokens
+  und bittet den Server, sie zu widerrufen, sofern er dafür eine Adresse nennt. Gelingt das nicht, gelten sie bis zu
+  ihrem Ablauf weiter, die App nutzt sie aber nicht.
 - **Zwei Berechtigungsstufen:** Lesen (`work:lesen`, `ratsdaten:lesen`, `session:lesen`) gilt bis zu 90 Tage.
   Schreiben in Work (`work:schreiben`) ist ein geschützter Scope mit zweitem Faktor und höchstens sieben Tagen; die
   App fordert ihn erst an, wenn jemand etwas ändern will, und hält ihn getrennt vom Lese-Token. Läuft er ab, bleibt
