@@ -100,8 +100,9 @@ async function einmal<T>(url: string, a: Anfrage): Promise<Antwort<T>> {
       const zeit = e instanceof Error && e.name === 'AbortError';
       throw new ApiFehler(0, zeit ? 'Der Server antwortet nicht.' : 'Keine Verbindung zum Server.', undefined, zeit ? 'zeit' : 'netz');
     }
-    // Zugangsdaten nur vom angefragten Server: Hat er woandershin weitergeleitet, gilt die Antwort nicht
-    if ((a.gleicherUrsprung || a.token || a.formular) && res.url && ursprung(res.url) !== ursprung(url)) {
+    // Zugangsdaten nur vom angefragten Server: Hat er woandershin weitergeleitet, gilt die Antwort nicht. Die Adresse der
+    // Antwort liefern Android (OkHttp), iOS (NSURLResponse) und Browser immer; fehlt sie, gilt die Antwort ebenso nicht
+    if ((a.gleicherUrsprung || a.token || a.formular) && (!res.url || ursprung(res.url) !== ursprung(url))) {
       throw new ApiFehler(0, 'Der Server hat auf eine andere Adresse weitergeleitet.', undefined, 'sonst');
     }
     return await auswerten<T>(res, a, abbruch.signal);
