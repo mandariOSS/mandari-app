@@ -171,6 +171,19 @@ describe('Anmeldung', () => {
     expect(mockGeoeffnet).toHaveLength(0);
   });
 
+  it('nimmt Zugangsdaten und Discovery nur vom Ursprung des Servers an', async () => {
+    const umgeleitet = (antwort: Response) => Object.assign(antwort, { url: 'https://anderswo.example.org/oauth/token/' });
+    const vorher = tokenAntwort;
+    tokenAntwort = () => umgeleitet(vorher());
+    expect((await anmelden(SERVER, 'lesen')).ok).toBe(false);
+    expect(await ketteLesen('lesen')).toBeNull();
+    tokenAntwort = vorher;
+    const echt = discovery;
+    jest.mocked(globalThis.fetch).mockImplementationOnce(async () => umgeleitet(json(200, echt)));
+    expect((await anmelden(SERVER, 'lesen')).ok).toBe(false);
+    expect(mockGeoeffnet).toHaveLength(1);
+  });
+
   it('nimmt Port 443 wie keinen Port', async () => {
     expect(await anmelden(`${SERVER}:443`, 'lesen')).toEqual({ ok: true });
   });

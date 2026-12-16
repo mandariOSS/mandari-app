@@ -40,7 +40,7 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
   }
   let d: Discovery;
   try {
-    d = await jsonHolen<Discovery>(`${server}/.well-known/openid-configuration`);
+    d = await jsonHolen<Discovery>(`${server}/.well-known/openid-configuration`, { gleicherUrsprung: true });
   } catch (e) {
     return { ok: false, grund: 'fehler', meldung: e instanceof Error ? e.message : String(e) };
   }
@@ -65,7 +65,8 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     extraParams: { nonce, max_age: String(MAX_ALTER) },
   });
   // iOS: eigene Browsersitzung ohne Cookies des Browsers; nach der Anmeldung bleibt dort keine Sitzung zurück
-  const beginn = Date.now();
+  // Dauer mit der monotonen Uhr: Stellt jemand die Uhr des Geräts während der Anmeldung, verfälscht das sie nicht
+  const beginn = performance.now();
   const antwort = await anfrage.promptAsync(
     { authorizationEndpoint: d.authorization_endpoint },
     { preferEphemeralSession: true },
@@ -95,7 +96,7 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     const t = r.daten;
     if (!t?.access_token) throw new ApiFehler(r.status, 'Keine Tokens erhalten.', undefined, 'server');
     // Dauer bis zum Eingang der Tokenantwort: Ausstellung (iat) und Anmeldung (auth_time) liegen davor
-    const dauerS = Math.ceil((Date.now() - beginn) / 1000);
+    const dauerS = Math.max(0, Math.ceil((performance.now() - beginn) / 1000));
     const person = idTokenPruefen(t.id_token, { issuer: d.issuer, clientId: CLIENT_ID, nonce, dauerS, maxAlterS: MAX_ALTER });
     if (!person) {
       await verwerfen(d, t);

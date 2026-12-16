@@ -9,6 +9,8 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { ursprung } from '@/auth/pruefung';
+
 export class ApiFehler extends Error {
   constructor(
     readonly status: number,
@@ -68,6 +70,8 @@ export type Anfrage = {
   formular?: Record<string, string>;
   /** Nie von selbst wiederholen, auch nicht nach 429 (Erneuern mit Refresh-Token: Es gilt nur einmal) */
   ohneWiederholung?: boolean;
+  /** Antwort nur vom Ursprung der Anfrage annehmen, nicht nach einer Weiterleitung woandershin; mit Token oder Formular immer */
+  gleicherUrsprung?: boolean;
 };
 
 export type Antwort<T> = { status: number; daten: T | null; etag: string | null; headers: Headers };
@@ -95,6 +99,10 @@ async function einmal<T>(url: string, a: Anfrage): Promise<Antwort<T>> {
     } catch (e) {
       const zeit = e instanceof Error && e.name === 'AbortError';
       throw new ApiFehler(0, zeit ? 'Der Server antwortet nicht.' : 'Keine Verbindung zum Server.', undefined, zeit ? 'zeit' : 'netz');
+    }
+    // Zugangsdaten nur vom angefragten Server: Hat er woandershin weitergeleitet, gilt die Antwort nicht
+    if ((a.gleicherUrsprung || a.token || a.formular) && res.url && ursprung(res.url) !== ursprung(url)) {
+      throw new ApiFehler(0, 'Der Server hat auf eine andere Adresse weitergeleitet.', undefined, 'sonst');
     }
     return await auswerten<T>(res, a, abbruch.signal);
   } finally {
