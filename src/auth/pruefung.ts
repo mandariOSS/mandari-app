@@ -18,8 +18,8 @@ export type Discovery = {
 /** Spielraum für abweichende Uhren beim Ablauf des ID-Tokens */
 const UHR_SPIELRAUM_S = 120;
 /**
- * Spielraum zwischen Anmeldung und Ausstellung des ID-Tokens über die Dauer des Ablaufs hinaus: `auth_time` und `iat`
- * sind ganze Sekunden, die Dauer misst die App selbst. Beide liegen innerhalb des Ablaufs, mehr braucht es nicht.
+ * Spielraum zwischen Anmeldung und Ausstellung des ID-Tokens über die Dauer des Ablaufs hinaus, für das Runden:
+ * `auth_time` und `iat` sind ganze Sekunden nach der Uhr des Servers, die Dauer misst die App selbst.
  */
 const ABLAUF_SPIELRAUM_S = 5;
 
@@ -77,8 +77,10 @@ export function jwtNutzlast(token: string): Record<string, unknown> | null {
  * ID-Token aus der Antwort des Token-Endpunkts prüfen (OIDC Core 3.1.3.7): Es muss da sein, vom Server stammen, für die
  * App ausgestellt, nicht abgelaufen sein und die `nonce` dieser Anmeldung tragen. Die Anmeldung (`auth_time`) muss in
  * diesem Ablauf stattgefunden haben: Zwischen ihr und der Ausstellung (`iat`, beides nach der Uhr des Servers) liegt
- * höchstens `dauerS`, die Zeit seit dem Öffnen der Anmeldeseite, und nie mehr als `maxAlterS` (`max_age` der Anfrage),
- * jeweils plus wenige Sekunden für das Runden. Ergebnis: die Person oder `null`.
+ * höchstens `dauerS`, die Zeit vom Öffnen der Anmeldeseite bis zum Eingang der Tokenantwort, und nie mehr als
+ * `maxAlterS` (`max_age` der Anfrage), jeweils plus wenige Sekunden für das Runden. Eine Anmeldung kurz vor dem
+ * Ablauf ginge damit noch durch, wenn sie höchstens so lange davor lag, wie die Tokenantwort nach ihrer Ausstellung
+ * unterwegs war, plus diese Sekunden. Ergebnis: die Person oder `null`.
  */
 export function idTokenPruefen(
   idToken: string | undefined,

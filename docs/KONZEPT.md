@@ -98,17 +98,19 @@ die Ansichten aktualisieren sich danach von selbst. Jede Ansicht zeigt ehrlich, 
   Passkey und, falls für das Konto eingerichtet, der zweite Faktor. Schreiben in Work verlangt den zweiten Faktor
   immer (geschützter Scope, prüft der Server). Die neue Anmeldung erzwingt der Server: mandari führt bei
   `prompt=login` zur Anmeldeseite. `max_age` (zehn Minuten) sorgt dafür, dass `auth_time` im ID-Token steht. Daran
-  prüft die App zusätzlich das Alter der Anmeldung: höchstens die Dauer dieses Ablaufs (nie mehr als `max_age`) plus
-  fünf Sekunden für das Runden. Ein Server, der `prompt=login` nicht beachtet, könnte damit nur eine Anmeldung aus
-  diesen wenigen Sekunden wiederverwenden. Unter iOS läuft die Anmeldung in einer flüchtigen Browsersitzung
-  (`preferEphemeralSession`), danach bleibt dort keine Sitzung zurück.
+  prüft die App zusätzlich das Alter der Anmeldung: Zwischen ihr und der Ausstellung des ID-Tokens (`iat`) liegt
+  höchstens die Dauer des Ablaufs, vom Öffnen der Anmeldeseite bis zum Eingang der Tokenantwort (nie mehr als
+  `max_age`), plus fünf Sekunden für das Runden. Ein Server, der `prompt=login` nicht beachtet, könnte damit nur eine
+  Anmeldung kurz vor dem Ablauf wiederverwenden: höchstens so lange davor, wie die Tokenantwort nach ihrer Ausstellung
+  bis zur App brauchte (ein Abruf bricht nach 30 Sekunden ab), plus fünf Sekunden. Unter iOS läuft die Anmeldung in
+  einer flüchtigen Browsersitzung (`preferEphemeralSession`), danach bleibt dort keine Sitzung zurück.
 - **Prüfungen** (`src/auth/pruefung.ts`): Serveradressen nur über https (`http://` wird zu `https://`). Aussteller und
   alle Anmeldeadressen der Discovery müssen über https auf demselben Host liegen wie der gewählte Server. Die Antwort
   der Anmeldeseite muss `iss` tragen, wenn der Server es zusagt (RFC 9207). Das ID-Token ist Pflicht und muss
   Aussteller, Empfänger (`aud`, bei mehreren `azp`), Ablauf, `nonce` und `auth_time` dieser Anmeldung tragen
-  (siehe oben: Alter höchstens die Dauer des Ablaufs, nie mehr als `max_age`, plus fünf Sekunden); es kommt direkt vom
-  Token-Endpunkt über TLS, die Signatur prüft die App deshalb nicht (OIDC Core 3.1.3.7). Passt etwas nicht, widerruft
-  die App die eben erhaltenen Tokens.
+  (siehe oben: Alter höchstens die Dauer des Ablaufs bis zur Tokenantwort, nie mehr als `max_age`, plus fünf
+  Sekunden); es kommt direkt vom Token-Endpunkt über TLS, die Signatur prüft die App deshalb nicht (OIDC Core
+  3.1.3.7). Passt etwas nicht, widerruft die App die eben erhaltenen Tokens.
 - **Zwei Berechtigungsstufen:** Lesen (`work:lesen`, `ratsdaten:lesen`, `session:lesen`) gilt bis zu 90 Tage.
   Schreiben in Work (`work:schreiben`) ist ein geschützter Scope mit zweitem Faktor und höchstens sieben Tagen; die
   App fordert ihn erst an, wenn jemand etwas ändern will, und hält ihn getrennt vom Lese-Token. Läuft er ab, bleibt

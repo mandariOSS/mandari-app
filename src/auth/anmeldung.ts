@@ -94,6 +94,7 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     });
     const t = r.daten;
     if (!t?.access_token) throw new ApiFehler(r.status, 'Keine Tokens erhalten.', undefined, 'server');
+    // Dauer bis zum Eingang der Tokenantwort: Ausstellung (iat) und Anmeldung (auth_time) liegen davor
     const dauerS = Math.ceil((Date.now() - beginn) / 1000);
     const person = idTokenPruefen(t.id_token, { issuer: d.issuer, clientId: CLIENT_ID, nonce, dauerS, maxAlterS: MAX_ALTER });
     if (!person) {
