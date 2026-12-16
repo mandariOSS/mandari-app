@@ -95,7 +95,7 @@ export async function anmelden(server: string, stufe: Stufe): Promise<AnmeldeErg
     const t = r.daten;
     if (!t?.access_token) throw new ApiFehler(r.status, 'Keine Tokens erhalten.', undefined, 'server');
     const dauerS = Math.ceil((Date.now() - beginn) / 1000);
-    const person = idTokenPruefen(t.id_token, { issuer: d.issuer, clientId: CLIENT_ID, nonce, dauerS });
+    const person = idTokenPruefen(t.id_token, { issuer: d.issuer, clientId: CLIENT_ID, nonce, dauerS, maxAlterS: MAX_ALTER });
     if (!person) {
       await verwerfen(d, t);
       return { ok: false, grund: 'fehler', meldung: NICHT_BESTAETIGT };
