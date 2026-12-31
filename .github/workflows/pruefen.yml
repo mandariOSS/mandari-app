@@ -31,3 +31,31 @@ jobs:
       - run: npx jest --ci
       - run: node scripts/release.mjs --pruefen
       - run: node scripts/store-laengen.mjs
+
+  # Nur für PRs von Dependabot, erst nach grüner CI, nur minor und patch. Actions-Updates darf das Token nicht mergen.
+  dependabot:
+    name: Dependabot zusammenführen
+    needs: [pruefen]
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'dev' &&
+      github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write        # zusammenführen
+      pull-requests: write
+    steps:
+      - name: Art des Updates lesen
+        id: update
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Zusammenführen
+        if: >-
+          steps.update.outputs.package-ecosystem != 'github_actions' &&
+          (steps.update.outputs.update-type == 'version-update:semver-minor' ||
+          steps.update.outputs.update-type == 'version-update:semver-patch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMMER: ${{ github.event.pull_request.number }}
+          STAND: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr merge "$NUMMER" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$STAND"
