@@ -48,8 +48,12 @@ jobs:
       - name: Art des Updates lesen
         id: update
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # „Update x requirement from <8,>=7 to …“: Bei Versionsbereichen nennt Dependabot die Art nicht und die Aktion
+      # rät sie, auch Hauptversionen gelten dann als klein. Solche Updates bleiben Handarbeit.
       - name: Zusammenführen
         if: >-
+          !contains(github.event.pull_request.title, ' requirement') &&
+          !contains(steps.update.outputs.previous-version, ',') &&
           steps.update.outputs.package-ecosystem != 'github_actions' &&
           (steps.update.outputs.update-type == 'version-update:semver-minor' ||
           steps.update.outputs.update-type == 'version-update:semver-patch')
