@@ -1,0 +1,43 @@
+# Automatische Abhängigkeits-Updates (mandariOSS/mandari#2072)
+#
+# Kleine Updates (minor, patch) kommen gebündelt und gehen bei grüner CI von selbst nach dev
+# (Job „Dependabot zusammenführen“). Hauptversionen und GitHub Actions bleiben Handarbeit.
+# Neue Versionen warten fünf Tage, als Schutz vor manipulierten Paketen. Sicherheitsupdates kommen sofort.
+# Ausgeliefert wird damit nichts: Der Deploy bleibt ein eigener Schritt.
+version: 2
+updates:
+  - package-ecosystem: npm
+    target-branch: dev
+    directory: /
+    schedule:
+      interval: weekly
+      day: friday
+      time: "05:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 5
+    groups:
+      minor-und-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Diese Versionen gibt das Expo-SDK vor; gehoben wird zusammen mit dem SDK (npx expo install --fix)
+      - dependency-name: "expo*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: github-actions
+    target-branch: dev
+    directory: /
+    schedule:
+      interval: monthly
+      time: "05:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 5
+    groups:
+      actions:
+        patterns: ["*"]
