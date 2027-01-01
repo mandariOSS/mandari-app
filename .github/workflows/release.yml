@@ -44,10 +44,10 @@ jobs:
     outputs:
       apks: ${{ steps.bauplan.outputs.apks }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.COMMIT }}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -66,7 +66,7 @@ jobs:
           node scripts/release.mjs --fdroid "$COMMIT" > bauplan/fdroiddata.yml
           cat bauplan/fdroiddata.yml
           echo "apks=$(node scripts/release.mjs --apks)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: bauplan
           path: bauplan/
@@ -78,10 +78,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.COMMIT }}
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: bauplan
           path: bauplan
@@ -106,10 +106,10 @@ jobs:
       matrix:
         apk: ${{ fromJSON(needs.vorbereiten.outputs.apks) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.COMMIT }}
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: bauplan
           path: bauplan
@@ -138,7 +138,7 @@ jobs:
             exit "$status"
           done
           ls -l ausgabe
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ matrix.apk.abi }}
           path: ausgabe/*.apk
@@ -151,10 +151,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.COMMIT }}
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: apk-arm64-v8a
           path: apk
@@ -179,7 +179,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/rauchtest.sh rauchtest.apk rauchtest
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rauchtest
@@ -195,8 +195,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: apk-*
           path: ausgabe
